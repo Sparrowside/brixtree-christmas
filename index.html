@@ -31,7 +31,15 @@
 <!-- 1. 소개 -->
 <main id="intro">
   <section class="hero">
-    <img class="photo hero-photo" src="img/hero.jpg" alt="크리스마스 트리 앞에 놓인 크리스마스 테이블 한 세트">
+    <img class="photo hero-photo" id="hero-photo" alt="크리스마스 트리 앞에 놓인 크리스마스 테이블 한 세트">
+    <script>
+      /* A/B 테스트: 주소 끝에 ?b 가 있으면 B안(첫 사진만 다름), 없으면 A안 */
+      (function (img) {
+        var b = new URLSearchParams(location.search).has('b');
+        if (b) img.alt = '샐러드, 멜론과 하몽, 감자칩, 과일을 차린 크리스마스 식탁';
+        img.src = b ? 'img/hero-b.jpg' : 'img/hero.jpg';
+      })(document.getElementById('hero-photo'));
+    </script>
     <div class="hero-text">
       <h1>크리스마스 테이블</h1>
       <p class="muted">메인 요리만 준비하면 크리스마스 식탁이 완성돼요.</p>
@@ -295,6 +303,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

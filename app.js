@@ -45,6 +45,8 @@ const fresh = () => ({ quantity: 1, date: earliest(), time: '18:00', sido: '', s
 let state = fresh();
 let requestKey = '';
 let requestId = '';
+// A/B 테스트: 시트의 '요청 ID' 칸 끝에 -A 또는 -B 가 남는다.
+const variantTag = new URLSearchParams(location.search).has('b') ? '-B' : '-A';
 let sending = false;
 
 const delivery = () => form.elements.method.value === 'delivery';
@@ -473,7 +475,7 @@ form.addEventListener('submit', async (e) => {
   const order = payload();
   // 같은 내용을 다시 보내면 같은 번호를 써서, 시트에 두 줄이 생기지 않게 한다.
   const key = JSON.stringify(order);
-  if (key !== requestKey) { requestKey = key; requestId = newId(); }
+  if (key !== requestKey) { requestKey = key; requestId = newId() + variantTag; }
   order.requestId = requestId;
 
   sending = true;
