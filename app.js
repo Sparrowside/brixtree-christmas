@@ -41,6 +41,41 @@ const store = {
   set(key, value) { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* 저장이 막힌 브라우저 */ } },
   remove(key) { try { sessionStorage.removeItem(key); } catch { /* 무시 */ } }
 };
+
+/* ── 방문 기록: 이름·연락처·주소 없이 어디까지 갔는지만 남긴다. 이름은 Code.gs 의 ACTIONS 와 같아야 한다. ── */
+const VISIT = 'bt-visit';
+function newVisit() {
+  const params = new URLSearchParams(location.search);
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  return {
+    search: location.search,
+    id: newId(),
+    variant: params.has('b') ? 'B' : 'A',
+    from: local ? 'test' : (params.get('from') || '').replace(/[^\w-]/g, '').slice(0, 20),
+    device: /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? '휴대폰' : 'PC',
+    sent: []
+  };
+}
+const saved = store.get(VISIT);
+const visit = saved && saved.search === location.search ? saved : newVisit();
+function record(action, detail = '') {
+  const key = `${action}|${detail}`;
+  if (visit.sent.includes(key)) return; // 한 번의 방문에서 같은 기록은 한 번만
+  visit.sent.push(key);
+  store.set(VISIT, visit);
+  const { id, variant, from, device } = visit;
+  // 기록이 실패해도 주문에는 영향이 없어야 하므로 결과를 기다리지 않는다.
+  fetch(CONFIG.endpoint, {
+    method: 'POST',
+    mode: 'no-cors',
+    keepalive: true,
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ type: 'visit', visitId: id, variant, from, device, action, detail })
+  }).catch(() => {});
+}
+const recordOptions = () =>
+  record('고른 옵션', `${delivery() && !zone() ? '배달' : methodName()}, ${state.date} ${state.time}, ${state.quantity}세트, ${packName()}`);
+
 const fresh = () => ({ quantity: 1, date: earliest(), time: '18:00', sido: '', sigungu: '', passedOptions: false });
 let state = fresh();
 let requestKey = '';
@@ -176,6 +211,8 @@ function show(route) {
   else if (route === '#order' || route === '#info') view = 'order';
   if (view === 'order' && route === '#info' && (state.passedOptions || desktop.matches)) step = 'info';
 
+  if (view === 'order') record('주문하기');
+  else if (view === 'intro' && document.body.dataset.view === 'order') recordOptions();
   document.body.dataset.view = view;
   document.body.dataset.step = step;
   $('#intro').hidden = view !== 'intro';
@@ -268,6 +305,7 @@ function report(problems) {
     input.setAttribute('aria-invalid', 'true');
   });
   if (!problems.length) return true;
+  record('막힘', problems.map(([, text]) => text).join(', '));
   const input = problems[0][0];
   if (input.name !== 'agree') input.classList.add('invalid-first');
   input.scrollIntoView({ block: 'center' });
@@ -288,6 +326,7 @@ form.addEventListener('input', (e) => {
   }
   if (['name', 'phone', 'payer', 'addressDetail', 'agree'].includes(t.name)) clearError(t);
   if (t.name === 'addressDetail') render();
+  if (['name', 'phone', 'payer'].includes(t.name)) { record('정보 입력'); recordOptions(); }
   saveDraft();
 });
 form.addEventListener('keydown', (e) => {
@@ -407,6 +446,7 @@ async function openSearch() {
         render();
         saveDraft();
         if (zone() !== 'out') f.addressDetail.focus({ preventScroll: true });
+        else record('막힘', '서울 밖 주소');
       }
     }).embed(box);
   } catch {
@@ -472,6 +512,7 @@ form.addEventListener('submit', async (e) => {
     return showFailure('받는 날짜가 바뀌었어요. 날짜를 확인하고 주문하기를 다시 눌러 주세요.');
   }
 
+  recordOptions();
   const order = payload();
   // 같은 내용을 다시 보내면 같은 번호를 써서, 시트에 두 줄이 생기지 않게 한다.
   const key = JSON.stringify(order);
@@ -492,11 +533,13 @@ form.addEventListener('submit', async (e) => {
     });
     const out = await res.json();
     if (!out.ok) {
+      record('막힘', out.message || '주문 거절');
       showFailure(`${out.message || ''} 계속 안 되면 010-7478-8829로 전화해 주세요.`.trim());
       return;
     }
     finish(out, order);
   } catch {
+    record('막힘', '주문 전송 실패');
     showFailure('적어 주신 내용은 그대로 있어요. 주문하기를 다시 눌러 주세요. 계속 안 되면 010-7478-8829로 전화해 주세요.');
   } finally {
     clearTimeout(timer);
@@ -506,6 +549,7 @@ form.addEventListener('submit', async (e) => {
 });
 
 function finish(out, order) {
+  record('주문 완료');
   store.set(DONE, {
     orderNo: out.orderNo, total: out.total, quantity: order.quantity, pack: packName(),
     delivery: order.method === 'delivery', when: whenText(), method: methodName(),
@@ -554,7 +598,12 @@ $('#copy').addEventListener('click', async () => {
   let ok = false;
   try { await navigator.clipboard.writeText(CONFIG.account); ok = true; }
   catch { ok = copyFallback(CONFIG.account); }
+  record('계좌 복사');
   toast(ok ? '계좌번호를 복사했어요' : '계좌번호를 길게 눌러 복사해 주세요');
+});
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('a[href^="tel:"]')) record('전화', document.body.dataset.view === 'done' ? '주문 문의' : '배달 상담');
 });
 
 /* ── 캐러셀 ── */
@@ -586,9 +635,13 @@ track.addEventListener('scroll', renderCarousel, { passive: true });
 /* ── 시작 ── */
 desktop.addEventListener('change', () => { show(location.hash); renderCarousel(); });
 // 화면을 켜 둔 채 밤 9시가 지나면 날짜를 다시 계산한다.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return render();
+  if (document.body.dataset.view === 'order') recordOptions(); // 주문을 끝내지 않고 나갈 때 고른 옵션
+});
 
 loadDraft();
+record('첫 화면');
 show(location.hash);
 renderCarousel();
 addEventListener('load', renderCarousel);
