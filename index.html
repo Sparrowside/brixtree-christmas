@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f4ed">
+<meta name="format-detection" content="telephone=no">
+<title>브릭스트리 크리스마스 테이블</title>
+<meta name="description" content="메인 요리만 준비하면 크리스마스 식탁이 완성돼요. 한 세트 53,000원.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="브릭스트리 크리스마스 테이블">
+<meta property="og:description" content="메인 요리만 준비하면 크리스마스 식탁이 완성돼요. 한 세트 53,000원.">
+<meta property="og:url" content="https://sparrowside.github.io/brixtree-christmas/">
+<meta property="og:image" content="https://sparrowside.github.io/brixtree-christmas/img/og.jpg">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body data-view="intro">
+
+<!-- 데스크탑 헤더 / 모바일 소개·완료 화면의 로고 -->
+<header class="top">
+  <a class="logo" href="#" data-home aria-label="브릭스트리 처음 화면"><img src="img/logo.png" alt="BRIX TREE FRUIT MARKET" width="104" height="50"></a>
+  <div class="top-actions d-only intro-only">
+    <span class="top-price">53,000원</span>
+    <button type="button" class="btn btn-primary" data-start>주문하기</button>
+  </div>
+</header>
+
+<!-- 1. 소개 -->
+<main id="intro">
+  <section class="hero">
+    <img class="photo hero-photo" src="img/hero.jpg" alt="크리스마스 트리 앞에 놓인 크리스마스 테이블 한 세트">
+    <div class="hero-text">
+      <h1>크리스마스 테이블</h1>
+      <p class="muted">메인 요리만 준비하면 크리스마스 식탁이 완성돼요.</p>
+      <p class="price-big">53,000원</p>
+      <p class="caption">한 세트, 3~4인분. 포장박스는 58,000원</p>
+      <p class="notice">토스로 입금해 주시면 확인 후 만들기 시작해요.</p>
+      <button type="button" class="btn btn-primary d-only full" data-start>주문하기</button>
+      <p class="caption d-only">매장 픽업 24시간. 성북·종로·동대문·중구 무료 배달.</p>
+    </div>
+  </section>
+
+  <section class="contents">
+    <h2 class="m-only">한 세트에 담긴 것</h2>
+    <img class="photo contents-photo" src="img/spread.jpg" alt="한 세트 구성: 멜론, 샐러드, 과일, 하몽, 감자칩, 비스킷" loading="lazy">
+    <div class="contents-text">
+      <h2 class="d-only">한 세트에 담긴 것</h2>
+      <dl class="rows">
+        <div><dt>멜론</dt><dd>반 통</dd></div>
+        <div><dt>하몽</dt><dd>100g</dd></div>
+        <div><dt>스페인 수제 감자칩</dt><dd>1봉</dd></div>
+        <div><dt>루꼴라 샐러드</dt><dd>1팩</dd></div>
+        <div><dt>과일 3종 (체리, 샤인머스캣, 딸기)</dt><dd>1팩</dd></div>
+        <div><dt>미주라 비스킷</dt><dd>3개</dd></div>
+        <div><dt>올리브유 발사믹 소스</dt><dd>포함</dd></div>
+      </dl>
+      <p class="caption">사진은 예시이며 구성은 바뀔 수 있어요.</p>
+    </div>
+  </section>
+
+  <section class="serving" aria-roledescription="carousel">
+    <div class="serving-head">
+      <h2>이렇게 드세요</h2>
+      <div class="arrows d-only">
+        <button type="button" id="prev" aria-label="이전 사진">←</button>
+        <button type="button" id="next" aria-label="다음 사진">→</button>
+      </div>
+    </div>
+    <div class="track" id="track" tabindex="0">
+      <figure><img src="img/eat-1.jpg" alt="한 상 가득 차린 크리스마스 테이블" loading="lazy"><figcaption>메인만 준비하면 한 상 완성. 샐러드부터 안주, 디저트까지 다 챙겼어요.</figcaption></figure>
+      <figure><img src="img/eat-2.jpg" alt="멜론과 하몽" loading="lazy"><figcaption>달콤한 멜론에 짭짤한 하몽 한 장. 이 단짠 조합은 못 참죠.</figcaption></figure>
+      <figure><img src="img/eat-3.jpg" alt="감자칩 위에 하몽과 루꼴라를 얹은 모습" loading="lazy"><figcaption>감자칩 위에 하몽이랑 루꼴라 얹어서 한입에. 바삭하게 씹을 때 올라오는 루꼴라 향이 킥이에요.</figcaption></figure>
+      <figure><img src="img/eat-4.jpg" alt="과일과 비스킷을 담은 접시" loading="lazy"><figcaption>과일이랑 비스킷은 한 접시에 담아 같이 집어 먹어요. 얘기하다 보면 어느새 빈 접시.</figcaption></figure>
+    </div>
+    <div class="dots m-only" id="dots"></div>
+    <p class="caption disclaimer">연출 이미지라 실제 구성과 조금 다를 수 있어요. 와인과 접시는 포함되지 않아요.</p>
+  </section>
+
+  <section class="gift">
+    <h2 class="m-only">선물용 포장박스</h2>
+    <div class="gift-text d-only">
+      <h2>선물용 포장박스</h2>
+      <p class="muted">손잡이 달린 투명 상자에 담아 드려요. 58,000원</p>
+    </div>
+    <img class="photo gift-photo" src="img/box.jpg" alt="손잡이 달린 투명 포장박스를 든 모습" loading="lazy">
+    <p class="muted m-only">손잡이 달린 투명 상자에 담아 드려요. 58,000원</p>
+  </section>
+
+  <section class="info">
+    <div class="info-col">
+      <h2 class="small-title">받는 방법</h2>
+      <div class="way"><strong>매장 픽업</strong><span>성북구 성북로 117, 24시간 언제든</span></div>
+      <div class="way"><strong>무료 배달</strong><span>성북구, 종로구, 동대문구, 중구. 오전 10시~오후 7시</span></div>
+      <div class="way"><strong>그 밖의 서울</strong><span>전화 상담. 배달비는 받으실 때 내시면 돼요</span></div>
+      <div class="way"><strong>예약 안내</strong><span>받는 날 하루 전 밤 9시까지 주문해 주세요</span></div>
+    </div>
+    <div class="info-col">
+      <h2 class="small-title">환불 기준</h2>
+      <dl class="rows">
+        <div><dt>받는 날 3일 전까지</dt><dd>전액 환불</dd></div>
+        <div><dt>2일 전, 1일 전</dt><dd>50% 환불</dd></div>
+        <div><dt>당일</dt><dd>환불 불가</dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<!-- 2. 주문 (모바일은 두 단계, 데스크탑은 한 화면) -->
+<main id="order" hidden>
+  <div class="stepbar m-only">
+    <button type="button" id="back" aria-label="뒤로">←</button>
+    <h1 id="stepTitle">옵션 선택</h1>
+    <span class="caption" id="stepCount">1 / 3</span>
+  </div>
+
+  <form id="form" novalidate>
+    <div class="col-main">
+      <h1 class="page-title d-only">주문하기</h1>
+
+      <div class="step step-options">
+        <fieldset class="group">
+          <legend>포장</legend>
+          <div class="options">
+            <label class="option"><input type="radio" name="pack" value="normal" checked><span><strong>일반박스</strong><small>53,000원</small></span></label>
+            <label class="option"><input type="radio" name="pack" value="gift"><span><strong>포장박스<i class="d-only"> (손잡이 투명 상자)</i></strong><small>58,000원</small></span></label>
+          </div>
+        </fieldset>
+
+        <div class="quantity">
+          <span class="quantity-label" id="qtyLabel">수량</span>
+          <button type="button" id="minus" aria-label="수량 줄이기">−</button>
+          <output id="qty" aria-labelledby="qtyLabel">1</output>
+          <button type="button" id="plus" aria-label="수량 늘리기">+</button>
+        </div>
+
+        <fieldset class="group">
+          <legend>받는 방법</legend>
+          <div class="options">
+            <label class="option"><input type="radio" name="method" value="pickup" checked><span><strong>매장 픽업</strong><small><i class="d-only">성북로 117, </i>24시간 언제든</small></span></label>
+            <label class="option"><input type="radio" name="method" value="delivery"><span><strong>무료 배달</strong><small>성북·종로·동대문·중구<i class="d-only">, 10~19시</i></small></span></label>
+          </div>
+        </fieldset>
+
+        <div class="group">
+          <p class="legend" data-datelabel>픽업 날짜</p>
+          <div class="dates" id="dates" role="group" aria-label="받는 날짜"></div>
+          <p class="caption" id="dateHelp"></p>
+        </div>
+
+        <div class="field">
+          <label for="timeBtn" id="timeLabel">픽업 시간</label>
+          <button type="button" class="input picker" id="timeBtn"></button>
+        </div>
+
+        <div class="group address" id="addressGroup" hidden>
+          <div class="postcode-row">
+            <div class="field">
+              <label for="postcode">배달 주소</label>
+              <input class="input" id="postcode" name="postcode" placeholder="우편번호" readonly data-search>
+            </div>
+            <button type="button" class="btn btn-secondary" id="searchBtn">주소 검색</button>
+          </div>
+          <div class="field">
+            <label for="address">도로명 주소</label>
+            <input class="input" id="address" name="address" placeholder="주소 검색을 하면 자동으로 들어가요" readonly data-search>
+          </div>
+          <div class="field">
+            <label for="addressDetail">상세주소</label>
+            <input class="input" id="addressDetail" name="addressDetail" placeholder="동·호수를 적어 주세요" maxlength="100" autocomplete="address-line2">
+          </div>
+          <p class="error" id="addressError" hidden></p>
+          <p class="caption" id="zoneHint">성북·종로·동대문·중구는 무료 배달이에요. 그 밖의 서울은 전화 상담 후 배달해요.</p>
+          <div class="zone zone-free" id="zoneFree" hidden><strong>무료 배달 지역이에요.</strong></div>
+          <div class="zone zone-call" id="zoneCall" hidden>
+            <strong>전화 상담이 필요한 지역이에요</strong>
+            <p class="caption">통화로 먼저 상담한 뒤 주문해 주세요. 배달비는 받으실 때 내시면 돼요.</p>
+            <a class="btn btn-secondary full" href="tel:01074788829">010-7478-8829 전화 상담</a>
+          </div>
+          <div class="zone zone-out" id="zoneOut" hidden>
+            <strong>서울 외 지역은 배달이 어려워요</strong>
+            <p class="caption">매장 픽업을 선택해 주세요.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step step-info">
+        <div class="failure m-only" role="alert" hidden></div>
+        <div class="group customer">
+          <p class="legend d-only">주문하시는 분</p>
+          <div class="customer-fields">
+            <div class="field">
+              <label for="name">이름</label>
+              <input class="input" id="name" name="name" placeholder="이름을 적어 주세요" maxlength="30" autocomplete="name">
+              <p class="error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="phone">휴대폰 번호</label>
+              <input class="input" id="phone" name="phone" type="tel" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" autocomplete="tel">
+              <p class="error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="payer">입금자 이름</label>
+              <input class="input" id="payer" name="payer" placeholder="입금할 때 표시되는 이름" maxlength="30" autocomplete="off">
+              <p class="error" hidden></p>
+            </div>
+          </div>
+        </div>
+        <div class="hp" aria-hidden="true"><input name="hp_field" tabindex="-1" autocomplete="off"></div>
+      </div>
+    </div>
+
+    <aside class="summary step step-info">
+      <h2>주문 확인</h2>
+      <dl class="rows" id="summaryRows"></dl>
+      <div class="total-block d-only">
+        <p class="caption">총 금액</p>
+        <p class="total-big" data-total></p>
+      </div>
+      <div class="refund m-only">
+        <strong>환불 기준</strong>
+        <p class="caption">받는 날 3일 전까지 전액, 2일 전과 1일 전 50%, 당일 환불 불가</p>
+      </div>
+      <div class="agree">
+        <label class="check">
+          <input type="checkbox" id="agree" name="agree">
+          <span>개인정보 수집에 동의해요 (필수)</span>
+        </label>
+        <p class="error" hidden></p>
+        <p class="caption" id="privacyText"></p>
+      </div>
+      <p class="caption d-only refund-line">환불: 3일 전까지 전액, 2일 전과 1일 전 50%, 당일 불가</p>
+      <p class="notice">토스로 입금해 주시면 확인 후 만들기 시작해요.</p>
+      <div class="failure d-only" role="alert" hidden></div>
+      <button type="submit" class="btn btn-primary full d-only" data-submit>주문하기</button>
+    </aside>
+  </form>
+</main>
+
+<!-- 3. 입금 안내 -->
+<main id="done" hidden>
+  <section class="done">
+    <h1 tabindex="-1" id="doneTitle">주문이 접수됐어요</h1>
+    <p class="muted">아래 계좌로 토스 입금해 주세요. 입금이 확인되면 만들기 시작하고 확인 문자를 보내 드려요.</p>
+    <div class="pay-card">
+      <p class="caption">보내실 금액</p>
+      <p class="total-big" id="doneTotal"></p>
+      <p class="caption">하나은행, 예금주 브릭스트리</p>
+      <p class="account">286-910449-83507</p>
+      <button type="button" class="btn btn-primary full" id="copy">계좌번호 복사</button>
+    </div>
+    <p class="caption">복사한 계좌를 토스나 은행 앱에 붙여 넣어 보내 주세요.</p>
+    <dl class="rows" id="doneRows"></dl>
+    <a class="btn btn-secondary full" href="tel:01074788829">010-7478-8829 문의하기</a>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p class="m-only">브릭스트리 대표 김준형<br>사업자등록번호 118-94-06508<br>통신판매업 2026-서울성북-0377<br>서울특별시 성북구 성북로 117<br>문의 010-7478-8829</p>
+  <p class="d-only">브릭스트리 대표 김준형, 사업자등록번호 118-94-06508, 통신판매업 2026-서울성북-0377<br>서울특별시 성북구 성북로 117, 문의 010-7478-8829</p>
+</footer>
+
+<!-- 모바일 하단 고정 버튼 -->
+<div class="bar m-only" id="bar">
+  <div class="bar-price">
+    <span class="caption" id="barLabel">1세트, 3~4인분</span>
+    <strong id="barTotal">53,000원</strong>
+  </div>
+  <button type="button" class="btn btn-primary" id="barButton">주문하기</button>
+</div>
+
+<dialog id="calendar" class="sheet" aria-labelledby="calTitle">
+  <div class="sheet-head"><h2 id="calTitle">날짜 고르기</h2><button type="button" data-close>닫기</button></div>
+  <div class="month-nav">
+    <button type="button" id="prevMonth" aria-label="이전 달">‹</button>
+    <strong id="monthName" aria-live="polite"></strong>
+    <button type="button" id="nextMonth" aria-label="다음 달">›</button>
+  </div>
+  <div class="cal-grid cal-week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+  <div class="cal-grid" id="days"></div>
+  <p class="caption">당일 주문은 안 돼요. 밤 9시가 지나면 모레부터 고를 수 있어요.</p>
+</dialog>
+
+<dialog id="times" class="sheet" aria-labelledby="timeTitle">
+  <div class="sheet-head"><h2 id="timeTitle"></h2><button type="button" data-close>닫기</button></div>
+  <div class="time-grid" id="timeGrid"></div>
+</dialog>
+
+<dialog id="search" class="sheet" aria-labelledby="searchTitle">
+  <div class="sheet-head"><h2 id="searchTitle">주소 검색</h2><button type="button" data-close>닫기</button></div>
+  <div id="postcodeBox"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="app.js?v=1"></script>
+</body>
+</html>
