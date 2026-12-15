@@ -186,21 +186,73 @@ function renderButtons() {
   const step = document.body.dataset.step;
   const blocked = delivery() && zone() === 'out';
   const bar = $('#barButton');
-  if (view === 'intro') {
-    $('#barLabel').textContent = '1세트, 3~4인분';
-    $('#barTotal').textContent = won(CONFIG.prices.normal);
-    bar.textContent = '주문하기';
-    bar.disabled = false;
-  } else {
-    $('#barLabel').textContent = '총 금액';
-    $('#barTotal').textContent = won(total());
-    bar.textContent = sending ? '보내는 중' : step === 'options' ? '다음' : '주문하기';
-    bar.disabled = sending || blocked;
-  }
+  const done = view === 'done' ? store.get(DONE) : null;
+  const sliding = view === 'order' && step === 'info';
+  bar.hidden = sliding;
+  slide.hidden = !sliding;
+  $('#ig').hidden = sliding || view === 'done';
+
+  let [label, price, action, icon] = ['총 금액', total(), '다음', 'arrow'];
+  if (done) [label, price, action, icon] = ['보내실 금액', done.total, ...(done.copied ? ['복사했어요', 'check'] : ['계좌번호 복사', 'copy'])];
+  $('#barLabel').textContent = label;
+  $('#barTotal').textContent = won(price);
+  $('#barAction').textContent = action;
+  bar.querySelectorAll('svg').forEach((svg) => svg.toggleAttribute('hidden', svg.dataset.icon !== icon));
+  bar.disabled = view === 'order' && blocked;
+
+  knob.disabled = sending || blocked;
+  slide.classList.toggle('sent', sending);
+  slide.classList.toggle('disabled', blocked);
+  $$('.slide-label').forEach((el) => { el.textContent = sending ? '보내는 중' : '밀어서 주문하기'; });
+  if (!drag) setSlide(sending ? 1 : 0);
+
   const submit = $('[data-submit]');
   submit.textContent = sending ? '보내는 중' : '주문하기';
   submit.disabled = sending || blocked;
 }
+
+/* ── 밀어서 주문하기 ── */
+const slide = $('#slide');
+const knob = $('#knob');
+let drag = null;
+const setSlide = (p) => slide.style.setProperty('--p', p);
+function confirmSlide() {
+  setSlide(1);
+  form.requestSubmit();
+  if (!sending) setSlide(0); // 빈 칸이 있으면 손잡이를 되돌린다
+}
+function nudge() {
+  slide.classList.remove('nudge');
+  void slide.offsetWidth;
+  slide.classList.add('nudge');
+}
+knob.addEventListener('pointerdown', (e) => {
+  if (knob.disabled || e.button) return;
+  drag = { id: e.pointerId, x: e.clientX, travel: slide.clientWidth - 70, p: 0 };
+  knob.setPointerCapture(e.pointerId);
+  slide.classList.remove('nudge');
+  slide.classList.add('dragging');
+});
+knob.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag.p = Math.min(1, Math.max(0, (e.clientX - drag.x) / drag.travel));
+  setSlide(drag.p);
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { p } = drag;
+  drag = null;
+  slide.classList.remove('dragging');
+  if (e.type === 'pointerup' && p >= 0.9) return confirmSlide();
+  setSlide(0);
+  if (e.type === 'pointerup' && p < 0.05) nudge();
+}
+knob.addEventListener('pointerup', endDrag);
+knob.addEventListener('pointercancel', endDrag);
+// 키보드(Enter, Space)로 누르면 detail 이 0 이다. 손가락으로 톡 누른 것은 밀기로 치지 않는다.
+knob.addEventListener('click', (e) => { if (e.detail === 0 && !sending) confirmSlide(); });
+slide.addEventListener('click', (e) => { if (e.target !== knob && !knob.disabled && !knob.contains(e.target)) nudge(); });
+new ResizeObserver(() => document.documentElement.style.setProperty('--dock', `${$('#dock').offsetHeight}px`)).observe($('#dock'));
 
 /* ── 화면 이동 ── */
 function show(route) {
@@ -244,6 +296,7 @@ $$('[data-start]').forEach((b) => b.addEventListener('click', () => go('#order')
 $$('[data-home]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); go(''); }));
 $('#back').addEventListener('click', back);
 $('#barButton').addEventListener('click', () => {
+  if (document.body.dataset.view === 'done') return copyAccount();
   if (document.body.dataset.view === 'intro') return go('#order');
   if (document.body.dataset.step === 'options') {
     if (!report(checkOptions())) return;
@@ -251,7 +304,6 @@ $('#barButton').addEventListener('click', () => {
     saveDraft();
     return go('#info');
   }
-  form.requestSubmit();
 });
 
 /* ── 입력 확인 ── */
@@ -490,6 +542,8 @@ function payload() {
   return order;
 }
 
+const retry = () => (desktop.matches ? '주문하기를 다시 눌러 주세요' : '다시 밀어주세요');
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (sending) return;
@@ -509,7 +563,7 @@ form.addEventListener('submit', async (e) => {
   if (state.dateMoved) {
     state.dateMoved = false;
     saveDraft();
-    return showFailure('받는 날짜가 바뀌었어요. 날짜를 확인하고 주문하기를 다시 눌러 주세요.');
+    return showFailure(`받는 날짜가 바뀌었어요. 날짜를 확인하고 ${retry()}.`);
   }
 
   recordOptions();
@@ -540,7 +594,7 @@ form.addEventListener('submit', async (e) => {
     finish(out, order);
   } catch {
     record('막힘', '주문 전송 실패');
-    showFailure('적어 주신 내용은 그대로 있어요. 주문하기를 다시 눌러 주세요. 계속 안 되면 010-7478-8829로 전화해 주세요.');
+    showFailure(`적어 주신 내용은 그대로 있어요. ${retry()}. 계속 안 되면 010-7478-8829로 전화해 주세요.`);
   } finally {
     clearTimeout(timer);
     sending = false;
@@ -567,6 +621,7 @@ function finish(out, order) {
 
 function renderDone(done) {
   $('#doneTotal').textContent = won(done.total);
+  $('#copyTotal').textContent = won(done.total);
   const list = [['구성', `${done.quantity}세트, ${done.pack}`], [`${done.delivery ? '배달' : '픽업'} 날짜`, done.when]];
   if (done.delivery) list.push(['받는 방법', done.method], ['배달 주소', addressText(done.address, done.addressDetail, desktop.matches ? ', ' : '\n')]);
   else list.push(['픽업 장소', CONFIG.pickupPlace]);
@@ -594,13 +649,20 @@ function copyFallback(text) {
   area.remove();
   return ok;
 }
-$('#copy').addEventListener('click', async () => {
+async function copyAccount() {
   let ok = false;
   try { await navigator.clipboard.writeText(CONFIG.account); ok = true; }
   catch { ok = copyFallback(CONFIG.account); }
   record('계좌 복사');
+  const done = store.get(DONE);
+  if (ok && !desktop.matches && done && !done.copied) {
+    done.copied = true; // 휴대폰에서는 알림 대신 하단 버튼이 '복사했어요'로 바뀐다
+    store.set(DONE, done);
+    return renderButtons();
+  }
   toast(ok ? '계좌번호를 복사했어요' : '계좌번호를 길게 눌러 복사해 주세요');
-});
+}
+$('#copy').addEventListener('click', copyAccount);
 
 document.addEventListener('click', (e) => {
   if (e.target.closest('a[href^="tel:"]')) record('전화', document.body.dataset.view === 'done' ? '주문 문의' : '배달 상담');

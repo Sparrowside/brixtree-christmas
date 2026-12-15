@@ -15,7 +15,7 @@
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body data-view="intro">
 
@@ -23,8 +23,14 @@
 <header class="top">
   <a class="logo" href="#" data-home aria-label="브릭스트리 처음 화면"><img src="img/logo.png" alt="BRIX TREE FRUIT MARKET" width="104" height="50"></a>
   <div class="top-actions d-only intro-only">
-    <span class="top-price">53,000원</span>
-    <button type="button" class="btn btn-primary" data-start>주문하기</button>
+    <a class="ig" href="https://www.instagram.com/brixtree/" target="_blank" rel="noopener" aria-label="브릭스트리 인스타그램"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+      <defs><linearGradient id="iggTop" x1="3" y1="29" x2="29" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#FFD600"/><stop offset=".25" stop-color="#FF7A00"/><stop offset=".5" stop-color="#FF0069"/><stop offset=".75" stop-color="#D300C5"/><stop offset="1" stop-color="#7638FA"/></linearGradient></defs>
+      <g fill="none" stroke="url(#iggTop)" stroke-width="2.7"><rect x="2.7" y="2.7" width="26.6" height="26.6" rx="8"/><circle cx="16" cy="16" r="6.2"/></g><circle cx="23.8" cy="8.2" r="1.8" fill="url(#iggTop)"/>
+    </svg></a>
+    <button type="button" class="btn btn-primary cta" data-start>
+      <span class="cta-price"><small>총 금액</small><strong data-total>53,000원</strong></span>
+      <span class="cta-action">다음<svg data-icon="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 18l6-6M13 6l6 6"/></svg></span>
+    </button>
   </div>
 </header>
 
@@ -257,7 +263,10 @@
       <p class="total-big" id="doneTotal"></p>
       <p class="caption">하나은행, 예금주 브릭스트리</p>
       <p class="account">286-910449-83507</p>
-      <button type="button" class="btn btn-primary full" id="copy">계좌번호 복사</button>
+      <button type="button" class="btn btn-primary full cta d-only" id="copy">
+        <span class="cta-price"><small>보내실 금액</small><strong id="copyTotal"></strong></span>
+        <span class="cta-action">계좌번호 복사<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="14" height="14" rx="2.7"/><path d="M4 16.7a2 2 0 0 1-1-1.7V5c0-1.1.9-2 2-2h10c.75 0 1.16.39 1.5 1"/></svg></span>
+      </button>
     </div>
     <p class="caption">복사한 계좌를 토스나 은행 앱에 붙여 넣어 보내 주세요.</p>
     <dl class="rows" id="doneRows"></dl>
@@ -271,12 +280,24 @@
 </footer>
 
 <!-- 모바일 하단 고정 버튼 -->
-<div class="bar m-only" id="bar">
-  <div class="bar-price">
-    <span class="caption" id="barLabel">1세트, 3~4인분</span>
-    <strong id="barTotal">53,000원</strong>
+<div class="dock m-only" id="dock">
+  <div class="bar" id="bar">
+    <a class="ig" id="ig" href="https://www.instagram.com/brixtree/" target="_blank" rel="noopener" aria-label="브릭스트리 인스타그램"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+      <defs><linearGradient id="igg" x1="3" y1="29" x2="29" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#FFD600"/><stop offset=".25" stop-color="#FF7A00"/><stop offset=".5" stop-color="#FF0069"/><stop offset=".75" stop-color="#D300C5"/><stop offset="1" stop-color="#7638FA"/></linearGradient></defs>
+      <g fill="none" stroke="url(#igg)" stroke-width="2.7"><rect x="2.7" y="2.7" width="26.6" height="26.6" rx="8"/><circle cx="16" cy="16" r="6.2"/></g><circle cx="23.8" cy="8.2" r="1.8" fill="url(#igg)"/>
+    </svg></a>
+    <button type="button" class="btn btn-primary cta" id="barButton">
+      <span class="cta-price"><small id="barLabel">총 금액</small><strong id="barTotal">53,000원</strong></span>
+      <span class="cta-action"><span id="barAction">다음</span><svg data-icon="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 18l6-6M13 6l6 6"/></svg><svg data-icon="copy" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="7" y="7" width="14" height="14" rx="2.7"/><path d="M4 16.7a2 2 0 0 1-1-1.7V5c0-1.1.9-2 2-2h10c.75 0 1.16.39 1.5 1"/></svg><svg data-icon="check" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M5 12l5 5L20 7"/></svg></span>
+    </button>
+    <div class="slide" id="slide" hidden>
+      <span class="slide-lane"></span>
+      <span class="slide-fill"></span>
+      <span class="slide-text base" aria-hidden="true"><span class="slide-label">밀어서 주문하기</span></span>
+      <span class="slide-text over" aria-hidden="true"><span class="slide-label">밀어서 주문하기</span></span>
+      <button type="button" class="slide-knob" id="knob" aria-label="밀어서 주문하기"><svg data-icon="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 18l6-6M13 6l6 6"/></svg></button>
+    </div>
   </div>
-  <button type="button" class="btn btn-primary" id="barButton">주문하기</button>
 </div>
 
 <dialog id="calendar" class="sheet" aria-labelledby="calTitle">
@@ -303,6 +324,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
