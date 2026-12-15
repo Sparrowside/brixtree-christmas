@@ -190,6 +190,7 @@ function renderButtons() {
   const sliding = view === 'order' && step === 'info';
   bar.hidden = sliding;
   slide.hidden = !sliding;
+  $('#dockReminder').hidden = !sliding;
   $('#ig').hidden = sliding || view === 'done';
 
   let [label, price, action, icon] = ['총 금액', total(), '다음', 'arrow'];

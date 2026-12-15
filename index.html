@@ -15,7 +15,7 @@
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body data-view="intro">
 
@@ -54,7 +54,7 @@
       </div>
       <p class="price-big">53,000원</p>
       <p class="caption">한 세트, 3~4인분. 포장박스는 58,000원</p>
-      <p class="notice">토스로 입금해 주시면 확인 후 만들기 시작해요.</p>
+      <p class="reminder card">입금까지 해 주셔야 주문이 들어가요.<br>확인되면 연락드릴게요. 😊</p>
       <button type="button" class="btn btn-primary d-only full" data-start>주문하기</button>
       <p class="caption d-only">매장 픽업 24시간. 성북·종로·동대문·중구 무료 배달.</p>
     </div>
@@ -249,7 +249,7 @@
         <p class="caption" id="privacyText"></p>
       </div>
       <p class="caption d-only refund-line">환불: 3일 전까지 전액, 2일 전과 1일 전 50%, 당일 불가</p>
-      <p class="notice">토스로 입금해 주시면 확인 후 만들기 시작해요.</p>
+      <p class="reminder card d-only">입금까지 해 주셔야 주문이 들어가요.<br>확인되면 연락드릴게요. 😊</p>
       <div class="failure d-only" role="alert" hidden></div>
       <button type="submit" class="btn btn-primary full d-only" data-submit>주문하기</button>
     </aside>
@@ -284,6 +284,7 @@
 
 <!-- 모바일 하단 고정 버튼 -->
 <div class="dock m-only" id="dock">
+  <p class="reminder" id="dockReminder" hidden>입금까지 해 주셔야 주문이 들어가요.<br>확인되면 연락드릴게요. 😊</p>
   <div class="bar" id="bar">
     <a class="ig" id="ig" href="https://www.instagram.com/brixtree/" target="_blank" rel="noopener" aria-label="브릭스트리 인스타그램"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
       <defs><linearGradient id="igg" x1="3" y1="29" x2="29" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#FFD600"/><stop offset=".25" stop-color="#FF7A00"/><stop offset=".5" stop-color="#FF0069"/><stop offset=".75" stop-color="#D300C5"/><stop offset="1" stop-color="#7638FA"/></linearGradient></defs>
@@ -330,6 +331,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
