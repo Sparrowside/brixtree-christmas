@@ -15,7 +15,7 @@
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body data-view="intro">
 
@@ -168,7 +168,8 @@
 
         <div class="field">
           <label for="timeBtn" id="timeLabel">픽업 시간</label>
-          <button type="button" class="input picker" id="timeBtn"></button>
+          <button type="button" class="input picker" id="timeBtn" aria-describedby="timeError"></button>
+          <p class="error" id="timeError" hidden></p>
         </div>
 
         <div class="group address" id="addressGroup" hidden>
@@ -330,6 +331,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

@@ -74,9 +74,10 @@ function record(action, detail = '') {
   }).catch(() => {});
 }
 const recordOptions = () =>
-  record('고른 옵션', `${delivery() && !zone() ? '배달' : methodName()}, ${state.date} ${state.time}, ${state.quantity}세트, ${packName()}`);
+  record('고른 옵션', `${delivery() && !zone() ? '배달' : methodName()}, ${state.date} ${state.time || '시간 미선택'}, ${state.quantity}세트, ${packName()}`);
 
-const fresh = () => ({ quantity: 1, date: earliest(), time: '18:00', sido: '', sigungu: '', passedOptions: false });
+// time 은 손님이 직접 고르기 전까지 비워 둔다.
+const fresh = () => ({ quantity: 1, date: earliest(), time: '', timePicked: false, sido: '', sigungu: '', passedOptions: false });
 let state = fresh();
 let requestKey = '';
 let requestId = '';
@@ -110,6 +111,7 @@ function loadDraft() {
   const d = store.get(DRAFT);
   if (!d) return;
   state = { ...fresh(), ...d.state };
+  if (!state.timePicked) state.time = ''; // 예전에 저장된 기본값(오후 6:00)은 고른 것으로 치지 않는다
   const f = form.elements;
   f.pack.value = d.pack;
   f.method.value = d.method;
@@ -123,7 +125,7 @@ function rows(list) {
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-const whenText = () => `${shortDay(state.date)} (${weekday(state.date)}) ${timeText(state.time)}`;
+const whenText = () => `${shortDay(state.date)} (${weekday(state.date)}) ${state.time ? timeText(state.time) : '시간 선택 전'}`;
 const addressText = (address, detail, glue = '\n') => [address, detail.trim()].filter(Boolean).join(glue);
 
 let datesHtml = '';
@@ -151,11 +153,12 @@ function renderDates() {
 function render() {
   const d = delivery();
   const word = d ? '배달' : '픽업';
-  if (d && (state.time < '10:00' || state.time > '19:00')) state.time = '18:00';
+  if (d && state.time && (state.time < '10:00' || state.time > '19:00')) state.time = '';
   renderDates();
   $('[data-datelabel]').textContent = `${word} 날짜`;
   $('#timeLabel').textContent = d ? '배달 시간 (오전 10시~오후 7시)' : '픽업 시간';
-  $('#timeBtn').textContent = timeText(state.time);
+  $('#timeBtn').textContent = state.time ? timeText(state.time) : '시간 선택';
+  $('#timeBtn').classList.toggle('chosen', Boolean(state.time));
   $('#qty').textContent = state.quantity;
   $('#minus').disabled = state.quantity <= 1;
 
@@ -309,12 +312,14 @@ $('#barButton').addEventListener('click', () => {
 
 /* ── 입력 확인 ── */
 function checkOptions() {
-  if (!delivery()) return [];
   const f = form.elements;
-  if (!f.address.value) return [[f.postcode, '주소 검색을 눌러 배달 주소를 넣어 주세요']];
-  if (zone() === 'out') return [[f.postcode, '서울 밖은 배달하지 않아요. 매장 픽업을 선택해 주세요']];
-  if (!f.addressDetail.value.trim()) return [[f.addressDetail, '상세주소를 적어 주세요']];
-  return [];
+  const list = [];
+  if (!state.time) list.push([f.timeBtn, `${delivery() ? '배달' : '픽업'} 시간을 선택해 주세요`]);
+  if (!delivery()) return list;
+  if (!f.address.value) list.push([f.postcode, '주소 검색을 눌러 배달 주소를 넣어 주세요']);
+  else if (zone() === 'out') list.push([f.postcode, '서울 밖은 배달하지 않아요. 매장 픽업을 선택해 주세요']);
+  else if (!f.addressDetail.value.trim()) list.push([f.addressDetail, '상세주소를 적어 주세요']);
+  return list;
 }
 
 function checkInfo() {
@@ -344,7 +349,7 @@ function clearError(input) {
 }
 
 function clearErrors() {
-  ['postcode', 'addressDetail', 'name', 'phone', 'payer', 'agree'].forEach((n) => clearError(form.elements[n]));
+  ['timeBtn', 'postcode', 'addressDetail', 'name', 'phone', 'payer', 'agree'].forEach((n) => clearError(form.elements[n]));
 }
 
 /* 문제를 모두 표시하고 첫 번째 칸으로 이동한다. 문제가 없으면 true. */
@@ -367,7 +372,12 @@ function report(problems) {
 }
 
 /* ── 선택과 입력 ── */
-form.addEventListener('change', () => { clearFailure(); render(); saveDraft(); });
+form.addEventListener('change', (e) => {
+  if (e.target.name === 'method') clearError(form.elements.timeBtn); // '픽업/배달 시간' 문구가 어긋나지 않게
+  clearFailure();
+  render();
+  saveDraft();
+});
 form.addEventListener('input', (e) => {
   const t = e.target;
   if (t.name === 'phone') {
@@ -461,6 +471,8 @@ function moveWheel(i, behavior) {
 }
 function chooseTime() {
   state.time = wheel.children[wheelRow()].dataset.time;
+  state.timePicked = true;
+  clearError(form.elements.timeBtn);
   $('#times').close();
   render();
   saveDraft();
@@ -473,7 +485,7 @@ $('#timeBtn').addEventListener('click', () => {
   $('#timeTitle').textContent = d ? '배달 시간 고르기' : '픽업 시간 고르기';
   wheel.innerHTML = times.map((t, i) => `<div role="option" id="time-${i}" data-time="${t}">${timeText(t)}</div>`).join('');
   $('#times').showModal();
-  moveWheel(times.indexOf(state.time), 'instant');
+  moveWheel(times.indexOf(state.time || '18:00'), 'instant'); // 시작 위치일 뿐, '선택'을 눌러야 정해진다
   wheel.focus({ preventScroll: true });
 });
 wheel.addEventListener('scroll', () => markWheel(wheelRow()), { passive: true });
