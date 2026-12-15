@@ -444,26 +444,48 @@ $('#days').addEventListener('click', (e) => {
   saveDraft();
 });
 
-$('#timeBtn').addEventListener('click', () => {
-  const d = delivery();
-  const hours = d ? Array.from({ length: 10 }, (_, i) => i + 10) : Array.from({ length: 24 }, (_, i) => i);
-  $('#timeTitle').textContent = d ? '배달 시간 고르기' : '픽업 시간 고르기';
-  $('#timeGrid').innerHTML = hours.map((h) => {
-    const t = `${String(h).padStart(2, '0')}:00`;
-    return `<button type="button" data-time="${t}" aria-pressed="${t === state.time}">${timeText(t)}</button>`;
-  }).join('');
-  $('#times').showModal();
-  const on = $('#timeGrid [aria-pressed="true"]');
-  if (on) on.focus();
-});
-$('#timeGrid').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  state.time = b.dataset.time;
+/* 시간 휠: 30분 단위. 돌려서 가운데 띠에 맞추고 '선택'을 누른다. 닫기를 누르면 바뀌지 않는다. */
+const wheel = $('#timeWheel');
+const ROW = 44; // style.css 의 .wheel 한 줄 높이와 같아야 한다
+const halfHour = (n) => `${String(Math.floor(n / 2)).padStart(2, '0')}:${n % 2 ? '30' : '00'}`;
+const clampRow = (i) => Math.max(0, Math.min(wheel.children.length - 1, i));
+const wheelRow = () => clampRow(Math.round(wheel.scrollTop / ROW));
+function markWheel(i) {
+  [...wheel.children].forEach((el, n) => el.setAttribute('aria-selected', n === i));
+  wheel.setAttribute('aria-activedescendant', wheel.children[i].id);
+}
+function moveWheel(i, behavior) {
+  markWheel(clampRow(i));
+  wheel.scrollTo({ top: clampRow(i) * ROW, behavior });
+}
+function chooseTime() {
+  state.time = wheel.children[wheelRow()].dataset.time;
   $('#times').close();
   render();
   saveDraft();
+}
+$('#timeBtn').addEventListener('click', () => {
+  const d = delivery();
+  // 0:00 부터 센 30분 칸. 배달은 10:00~19:00, 픽업은 하루 종일.
+  const [first, last] = d ? [20, 38] : [0, 47];
+  const times = Array.from({ length: last - first + 1 }, (_, i) => halfHour(first + i));
+  $('#timeTitle').textContent = d ? '배달 시간 고르기' : '픽업 시간 고르기';
+  wheel.innerHTML = times.map((t, i) => `<div role="option" id="time-${i}" data-time="${t}">${timeText(t)}</div>`).join('');
+  $('#times').showModal();
+  moveWheel(times.indexOf(state.time), 'instant');
+  wheel.focus({ preventScroll: true });
 });
+wheel.addEventListener('scroll', () => markWheel(wheelRow()), { passive: true });
+wheel.addEventListener('click', (e) => {
+  const i = [...wheel.children].indexOf(e.target.closest('[role="option"]'));
+  if (i >= 0) moveWheel(i, 'auto');
+});
+wheel.addEventListener('keydown', (e) => {
+  const move = { ArrowUp: -1, ArrowDown: 1, PageUp: -4, PageDown: 4, Home: -48, End: 48 }[e.key];
+  if (move) { e.preventDefault(); moveWheel(wheelRow() + move, 'instant'); }
+  else if (e.key === 'Enter') { e.preventDefault(); chooseTime(); }
+});
+$('#timeOk').addEventListener('click', chooseTime);
 
 /* ── 주소 검색 (카카오 우편번호 서비스) ── */
 let postcodeReady;
