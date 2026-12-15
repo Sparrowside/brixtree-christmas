@@ -44,6 +44,7 @@ body[data-view="order"] .top{display:none}
 .price-big{font-size:30px;line-height:40px;font-weight:700;color:var(--blue)}
 .reminder{background:var(--remind);color:var(--remind-ink);text-align:center;font-size:13px;line-height:19px;padding:8px 16px}
 .reminder.card{border-radius:10px}
+.hero-text .reminder{text-align:left;padding:8px}
 .contents{display:flex;flex-direction:column;gap:12px;padding:16px 16px 24px}
 .contents-photo{width:100%;height:440px;object-fit:cover;border-radius:16px}
 .rows>div{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
