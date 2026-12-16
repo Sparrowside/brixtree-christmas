@@ -154,6 +154,8 @@ body[data-step="info"] .summary>h2{margin-bottom:-8px}
 @media (max-height:500px){#dockReminder{display:none}} /* 키보드가 올라오면 안내를 접어 입력 칸을 가리지 않게 */
 .bar{display:flex;gap:8px;background:var(--surface);border-top:1px solid var(--line);padding:24px 24px calc(24px + env(safe-area-inset-bottom))}
 .ig{flex:none;display:flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--blue);border-radius:12px;background:var(--blue-soft)}
+/* 인스타 버튼은 첫 화면에만. 주문을 시작하면 빠져나갈 길을 두지 않는다. */
+body:not([data-view="intro"]) #ig{display:none}
 .cta{flex:1;min-width:0;height:64px;padding:16px;justify-content:space-between;gap:8px}
 .cta-price{display:flex;flex-direction:column;text-align:left}
 .cta-price small{font-size:12px;line-height:14px;font-weight:400}
