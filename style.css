@@ -68,6 +68,7 @@ body[data-view="order"] .top{display:none}
 .way{display:flex;flex-direction:column;padding:4px 0}
 .way strong{font-weight:600}
 .way span{color:var(--muted)}
+.call-intro{margin:8px 0 16px}
 .site-footer{padding:16px;font-size:13px;line-height:19px;color:var(--muted)}
 body[data-view="order"] .site-footer{display:none}
 body[data-view="done"] .site-footer{display:none}
@@ -266,6 +267,7 @@ body:has(dialog[open]){overflow:hidden}
   .info{flex-direction:row;gap:24px;padding:40px var(--side)}
   .info-col{flex:1;min-width:0;gap:12px}
   .way{padding:0}
+  .call-intro{margin-bottom:0}
   .site-footer,body[data-view="order"] .site-footer,body[data-view="done"] .site-footer{display:block;padding:24px var(--side)}
 
   #form{display:flex;align-items:flex-start;gap:24px;padding:24px var(--side)}

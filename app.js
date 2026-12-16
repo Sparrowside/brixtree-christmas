@@ -700,7 +700,11 @@ async function copyAccount() {
 $('#copy').addEventListener('click', copyAccount);
 
 document.addEventListener('click', (e) => {
-  if (e.target.closest('a[href^="tel:"]')) record('전화', document.body.dataset.view === 'done' ? '주문 문의' : '배달 상담');
+  const call = e.target.closest('a[href^="tel:"]');
+  if (!call) return;
+  const where = call.classList.contains('call-intro') ? '첫 화면 문의'
+    : document.body.dataset.view === 'done' ? '주문 문의' : '배달 상담';
+  record('전화', where);
 });
 
 /* ── 캐러셀 ── */
