@@ -114,8 +114,6 @@ legend{margin-bottom:8px}
 .field label{font-weight:600}
 .input{display:block;width:100%;height:53px;padding:13px 14px;background:var(--surface);border:1.5px solid var(--control);border-radius:8px;font-size:16px;line-height:24px;text-align:left;-webkit-appearance:none;appearance:none}
 .input::placeholder{color:var(--placeholder)}
-.picker{color:var(--placeholder)}
-.picker.chosen{color:var(--ink)}
 input[readonly]{color:var(--placeholder);cursor:pointer}
 .address{gap:12px}
 .postcode-row{display:flex;gap:12px;align-items:flex-end}
@@ -123,6 +121,10 @@ input[readonly]{color:var(--placeholder);cursor:pointer}
 .postcode-row .btn{width:120px;height:53px;padding:15px 8px}
 .invalid .input,.input.invalid{border-color:var(--berry);border-width:1.5px}
 .invalid-first{box-shadow:0 0 0 4px #a8213d38}
+/* 시간 버튼은 한 칸이 아니라 줄 전체에 오류 표시를 한다. */
+.invalid .dates{border-radius:12px;box-shadow:0 0 0 4px #a8213d38}
+.invalid .dates .date{border-color:var(--berry)}
+.dates .date.invalid-first{box-shadow:none}
 .error{font-size:13px;line-height:19px;color:var(--berry)}
 .field .error{margin-top:-4px}
 .zone{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:12px}

@@ -150,6 +150,22 @@ function renderDates() {
     : '당일 주문은 안 돼요. 내일 받으려면 오늘 밤 9시까지 주문해 주세요.';
 }
 
+// 자주 고르는 시간은 버튼으로, 나머지는 '다른 시간' 칸에 고른 값을 보여 준다. 처음에는 아무것도 고르지 않는다.
+let otherHtml = '';
+function renderTimes() {
+  let quick = false;
+  $$('#timeChips [data-time]').forEach((b) => {
+    const on = b.dataset.time === state.time;
+    quick = quick || on;
+    b.setAttribute('aria-pressed', on);
+  });
+  const other = Boolean(state.time) && !quick;
+  const [half, clock] = other ? timeText(state.time).split(' ') : [];
+  const html = other ? `${clock}<small>${half}</small>` : '다른 시간<small>직접 고르기</small>';
+  if (html !== otherHtml) { otherHtml = html; $('#timeBtn').innerHTML = html; }
+  $('#timeBtn').setAttribute('aria-pressed', other);
+}
+
 function render() {
   const d = delivery();
   const word = d ? '배달' : '픽업';
@@ -157,8 +173,7 @@ function render() {
   renderDates();
   $('[data-datelabel]').textContent = `${word} 날짜`;
   $('#timeLabel').textContent = d ? '배달 시간 (오전 10시~오후 7시)' : '픽업 시간';
-  $('#timeBtn').textContent = state.time ? timeText(state.time) : '시간 선택';
-  $('#timeBtn').classList.toggle('chosen', Boolean(state.time));
+  renderTimes();
   $('#qty').textContent = state.quantity;
   $('#minus').disabled = state.quantity <= 1;
 
@@ -469,14 +484,19 @@ function moveWheel(i, behavior) {
   markWheel(clampRow(i));
   wheel.scrollTo({ top: clampRow(i) * ROW, behavior });
 }
-function chooseTime() {
-  state.time = wheel.children[wheelRow()].dataset.time;
+function setTime(time) {
+  state.time = time;
   state.timePicked = true;
   clearError(form.elements.timeBtn);
-  $('#times').close();
   render();
   saveDraft();
 }
+function chooseTime() {
+  const { time } = wheel.children[wheelRow()].dataset; // 창을 닫으면 돌린 위치가 0 이 되므로 먼저 읽는다
+  $('#times').close();
+  setTime(time);
+}
+$$('#timeChips [data-time]').forEach((b) => b.addEventListener('click', () => setTime(b.dataset.time)));
 $('#timeBtn').addEventListener('click', () => {
   const d = delivery();
   // 0:00 부터 센 30분 칸. 배달은 10:00~19:00, 픽업은 하루 종일.
