@@ -64,6 +64,7 @@ function record(action, detail = '') {
   visit.sent.push(key);
   store.set(VISIT, visit);
   const { id, variant, from, device } = visit;
+  if (from === 'test') return; // 시험 링크(?from=test)와 내 컴퓨터에서 연 화면은 시트에 남기지 않는다.
   // 기록이 실패해도 주문에는 영향이 없어야 하므로 결과를 기다리지 않는다.
   fetch(CONFIG.endpoint, {
     method: 'POST',
