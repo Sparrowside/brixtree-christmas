@@ -365,31 +365,31 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 
 .toast{position:fixed;left:50%;bottom:calc(var(--dock,0px) + 16px);transform:translateX(-50%);z-index:20;background:var(--ink);color:#fff;font-weight:600;padding:12px 20px;border-radius:999px;white-space:nowrap}
 
-/* 첫 화면 (Figma R3: 390×844, 360×740, 375×667). 화면이 낮으면 사진 높이를 줄여 첫 화면에 넣는다.
-   사진 위아래가 잘리는 것을 알고 Figma 대로 하기로 했다(2026-12-18). */
-@media (max-width:599px){
-  .slides{height:max(180px,min(75vw,calc(100vh - 556px)));height:max(180px,min(75vw,calc(100svh - 556px)))}
-}
-@media (max-width:599px) and (max-height:799px){
+/* 첫 화면 (Figma R3): 화면 "가로 폭"으로 고른다. 기본값이 390×844 안이라 390px 이상 휴대폰은 그대로 쓴다.
+   휴대폰 브라우저는 주소창 때문에 보이는 높이가 훨씬 낮아서, 높이로 고르면 작은 화면용 배치가 잘못 걸린다.
+   첫 사진(4:3)은 어떤 화면에서도 자르지 않는다. */
+@media (max-width:389px){
   .top{padding:5px 16px 4px}
   .logo img{width:72px;height:35px}
-  .slides{height:max(180px,min(75vw,calc(100vh - 496px)));height:max(180px,min(75vw,calc(100svh - 496px)))}
+  .note{display:none}
+}
+/* 375×667 안 */
+@media (min-width:375px) and (max-width:389px){
+  .offer{padding-top:12px;padding-bottom:19px}
+  .price-row{margin-top:4px}
+  .conditions{gap:4px;margin-top:8px;padding-block:8px}
+  .naver-link{min-height:44px}
+  .peek{min-height:52px}
+  .peek img{width:36px;height:36px}
+}
+/* 360×740 안 */
+@media (max-width:374px){
   .offer{padding-top:16px;padding-bottom:28px}
   .price-row{margin-top:8px}
   .conditions{gap:4px;margin-top:12px;padding-block:12px}
   .naver-link{min-height:48px}
   .peek{min-height:56px}
   .peek img{width:40px;height:40px}
-  .note{display:none}
-}
-@media (max-width:599px) and (max-height:700px){
-  .slides{height:max(180px,min(75vw,calc(100vh - 459px)));height:max(180px,min(75vw,calc(100svh - 459px)))}
-  .offer{padding-top:12px;padding-bottom:19px}
-  .price-row{margin-top:4px}
-  .conditions{margin-top:8px;padding-block:8px}
-  .naver-link{min-height:44px}
-  .peek{min-height:52px}
-  .peek img{width:36px;height:36px}
 }
 /* 좁은 화면 */
 @media (max-width:359px){
