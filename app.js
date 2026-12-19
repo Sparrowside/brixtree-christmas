@@ -887,7 +887,6 @@ slides.addEventListener('scroll', () => {
   BT.ev('gallery_swipe', { previous_index: slideNow + 1, next_index: i + 1 });
   slideNow = i;
   setText('#count', `${i + 1} / ${slides.children.length}`);
-  $('#staged').hidden = i !== 0; // '연출 예시'는 첫 사진에만
   thumbs.forEach((b, n) => b.setAttribute('aria-current', n === i));
 }, { passive: true });
 thumbs.forEach((b) => b.addEventListener('click', () => slides.scrollTo({ left: b.dataset.slide * slides.clientWidth })));

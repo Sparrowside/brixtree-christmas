@@ -44,7 +44,6 @@ body:not([data-view="intro"]) .top{display:none}
 .slide picture{display:block;width:100%;height:100%}
 .slide img{width:100%;height:100%;object-fit:cover}
 .slide-contents img,.slide-gift img{object-fit:contain} /* 구성품과 포장이 잘리지 않게 */
-.staged{position:absolute;left:16px;bottom:12px;padding:4px 14px;border-radius:12px;background:rgba(23,35,48,.76);color:#fff;font-size:12px;line-height:16px;font-weight:700;pointer-events:none}
 .count{position:absolute;right:16px;bottom:12px;min-width:52px;padding:4px 12px;border-radius:16px;background:#1c232bc2;color:#fff;font-size:12px;line-height:16px;font-weight:600;text-align:center;pointer-events:none}
 
 /* 상품·가격 */
@@ -453,7 +452,6 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
   .title-row{margin-top:16px}
   .title-row h1{font-size:40px;line-height:56px}
   .desc{margin-top:16px;font-size:18px;line-height:28px}
-  .staged{left:20px;bottom:18px}
   .price-row{margin-top:28px}
   .price{font-size:34px;line-height:46px}
   .conditions{margin:28px 0 0;padding:22px 24px;gap:20px;font-size:15px}
