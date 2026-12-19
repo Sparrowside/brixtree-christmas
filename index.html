@@ -15,7 +15,15 @@
 <link rel="icon" href="img/r2/logo-264.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
+<script>
+/* 후기 인용과 손님이 올린 사진은 작성자 허락을 확인한 뒤 REUSE_OK 를 true 로 바꾸면 손님용 주소에도 보인다.
+   미리보기 주소와 내 컴퓨터에서는 검토할 수 있게 항상 보인다. */
+(function () {
+  var REUSE_OK = false;
+  if (location.hostname === 'brixtree.pages.dev' && !REUSE_OK) document.documentElement.classList.add('no-reuse');
+})();
+</script>
 </head>
 <body data-view="intro">
 
@@ -28,23 +36,24 @@
 <!-- 1. 상품 소개 -->
 <main id="intro">
   <div class="first">
-    <div class="gallery" aria-roledescription="carousel" aria-label="상품 사진">
+    <div class="gallery" aria-roledescription="carousel" aria-label="상품 사진" data-section="hero">
       <div class="stage">
         <div class="slides" id="slides" tabindex="0">
-          <figure class="slide" id="heroSlide"></figure>
-          <figure class="slide slide-contents">
+          <figure class="slide" id="heroSlide" data-image="1"></figure>
+          <figure class="slide slide-contents" data-image="2">
             <picture>
               <source type="image/avif" srcset="img/r2/box-400.avif 400w, img/r2/box-800.avif 800w, img/r2/box-1200.avif 1200w" sizes="(min-width:1024px) 400px, 75vw">
               <img src="img/r2/box-800.jpg" alt="한 세트 실제 구성: 멜론, 과일, 샐러드, 하몽, 감자칩, 비스킷" width="800" height="1066" loading="lazy" decoding="async">
             </picture>
           </figure>
-          <figure class="slide slide-gift">
+          <figure class="slide slide-gift" data-image="3">
             <picture>
-              <source type="image/avif" srcset="img/r2/gift-400.avif 400w, img/r2/gift-800.avif 800w, img/r2/gift-1200.avif 1200w" sizes="(min-width:1024px) 696px, 100vw">
+              <source type="image/avif" srcset="img/r2/gift-400.avif 400w, img/r2/gift-800.avif 800w, img/r2/gift-1200.avif 1200w" sizes="(min-width:1024px) 400px, 75vw">
               <img src="img/r2/gift-800.jpg" alt="손잡이가 있는 투명 선물용 포장박스를 든 모습" width="800" height="1066" loading="lazy" decoding="async">
             </picture>
           </figure>
         </div>
+        <span class="staged" id="staged">연출 예시</span>
         <span class="count" id="count" aria-live="polite">1 / 3</span>
       </div>
       <div class="thumbs d-only">
@@ -54,9 +63,23 @@
         <p>연출 예시예요. 와인과 식기는 포함되지 않아요.</p>
       </div>
       <script>
-        /* A/B 테스트: 주소에 b 가 있으면 B안. 다른 것은 모두 같고 첫 사진만 바뀐다. 한쪽 사진만 내려받는다. */
+        /* A/B 테스트: 주소에 b 가 있으면 B안. 다른 것은 모두 같고 첫 사진만 바뀐다. 한쪽 사진만 내려받는다.
+           experiment=hero_r3 가 붙은 새 링크만 반반으로 나눈다. 기존 광고 링크의 동작은 그대로다. */
         (function () {
-          var b = new URLSearchParams(location.search).has('b');
+          var q = new URLSearchParams(location.search);
+          var experiment = q.get('experiment') === 'hero_r3' ? 'hero_r3' : '';
+          var b = q.has('b');
+          if (experiment && !b) {
+            var arm = '';
+            try { arm = localStorage.getItem('bt-arm-' + experiment) || ''; } catch (e) { /* 저장이 막힌 브라우저 */ }
+            if (arm !== 'A' && arm !== 'B') {
+              arm = Math.random() < 0.5 ? 'A' : 'B';
+              try { localStorage.setItem('bt-arm-' + experiment, arm); } catch (e) { /* 무시 */ }
+            }
+            b = arm === 'B';
+          }
+          window.BT_VARIANT = b ? 'B' : 'A';
+          window.BT_EXPERIMENT = experiment;
           var name = 'img/r2/hero-' + (b ? 'b' : 'a');
           var alt = b ? '샐러드, 멜론과 하몽, 감자칩, 과일을 차린 크리스마스 식탁' : '크리스마스 트리 앞에서 크리스마스 테이블을 차려 놓고 건배하는 모습';
           var set = [392, 784, 1200, 1560].map(function (w) { return name + '-' + w + '.avif ' + w + 'w'; }).join(', ');
@@ -68,7 +91,7 @@
       </script>
     </div>
 
-    <div class="offer">
+    <div class="offer" data-section="product_summary">
       <p class="season d-only">크리스마스 한정 <span>/</span> 3~4인 세트</p>
       <div class="title-row">
         <h1>크리스마스 테이블</h1>
@@ -77,23 +100,29 @@
       <p class="desc">메인만 준비하세요. 샐러드부터 안주, 과일까지.</p>
       <div class="price-row">
         <strong class="price">53,000원</strong>
-        <span>선물용 포장 58,000원</span>
+        <span>4인 기준 1인 13,250원</span>
       </div>
+      <p class="price-sub">일반박스 기준<span class="gap"></span>·<span class="gap"></span>선물용 포장박스 58,000원</p>
       <dl class="conditions">
-        <div><dt>무료 배달</dt><dd>성북·종로·동대문·중구<span class="gap"></span>10시~19시</dd></div>
-        <div><dt>매장 픽업</dt><dd>성북동 성북로 117<span class="gap"></span>·<span class="gap"></span>24시간</dd></div>
+        <div><dt>무료 배달</dt><dd>성북·종로·동대문·중구<span class="gap"></span>·<span class="gap"></span>10~19시</dd></div>
+        <div><dt>매장 픽업</dt><dd>성북동 브릭스트리<span class="gap"></span>·<span class="gap"></span>24시간</dd></div>
         <div><dt>예약 마감</dt><dd>받는 날 전날 밤 9시까지</dd></div>
       </dl>
-      <p class="note">계좌이체로 입금하면 확인 후 예약이 확정돼요.</p>
-      <button type="button" class="cta d-only" data-cta></button>
-      <button type="button" class="peek" id="peek">
-        <img class="m-only" src="img/r2/box-160.jpg" alt="" width="42" height="42" loading="lazy">
-        <span>실제 구성과 포장 보기</span><i aria-hidden="true">↓</i>
+      <a class="naver-link" id="reviewAnchor" href="#store-reviews" data-track-id="review_anchor">
+        <span class="naver-n" aria-hidden="true">N</span>
+        <span class="naver-text">네이버 매장 방문자 리뷰 100+</span>
+        <span class="naver-more">보기<span class="gap"></span>↓</span>
+      </a>
+      <button type="button" class="cta d-only" data-cta data-track-id="pdp_cta_desktop"></button>
+      <button type="button" class="peek" id="peek" data-track-id="actual_contents">
+        <img src="img/r2/box-160.jpg" alt="" width="49" height="49" loading="lazy">
+        <span>한 세트 실제 구성 보기</span><i aria-hidden="true">↓</i>
       </button>
+      <p class="note">계좌이체 입금 확인 후 예약이 확정돼요</p>
     </div>
   </div>
 
-  <section class="contents" id="contents">
+  <section class="contents" id="contents" data-section="actual_contents">
     <div class="section-head">
       <h2>한 세트에 담긴 것</h2>
       <p>3~4인이 나눠 먹을 수 있도록 준비했어요.</p>
@@ -121,28 +150,28 @@
       <h2>이렇게 즐겨 보세요</h2>
       <p>샐러드부터 디저트까지, 메인에 곁들여요.</p>
       <div class="enjoy-grid">
-        <figure class="wide">
+        <figure class="wide" data-section="melon_jamon">
           <picture>
             <source type="image/avif" srcset="img/r2/eat1-400.avif 400w, img/r2/eat1-784.avif 784w, img/r2/eat1-1200.avif 1200w" sizes="(min-width:600px) 560px, 100vw">
             <img src="img/r2/eat1-784.jpg" alt="멜론과 하몽" width="784" height="588" loading="lazy" decoding="async">
           </picture>
           <figcaption>달콤한 멜론에 하몽 한 점</figcaption>
         </figure>
-        <figure>
+        <figure data-section="arugula_salad">
           <picture>
             <source type="image/avif" srcset="img/r2/eat2-360.avif 360w, img/r2/eat2-540.avif 540w" sizes="(min-width:600px) 270px, 45vw">
             <img src="img/r2/eat2-540.jpg" alt="루꼴라 샐러드" width="540" height="405" loading="lazy" decoding="async">
           </picture>
           <figcaption>루꼴라 샐러드</figcaption>
         </figure>
-        <figure>
+        <figure data-section="potato_chips">
           <picture>
             <source type="image/avif" srcset="img/r2/eat3-360.avif 360w, img/r2/eat3-540.avif 540w" sizes="(min-width:600px) 270px, 45vw">
             <img src="img/r2/eat3-540.jpg" alt="감자칩 위에 하몽을 올린 모습" width="540" height="405" loading="lazy" decoding="async">
           </picture>
           <figcaption>하몽을 올린 감자칩</figcaption>
         </figure>
-        <figure class="wide">
+        <figure class="wide" data-section="fruit_biscuit">
           <picture>
             <source type="image/avif" srcset="img/r2/eat4-400.avif 400w, img/r2/eat4-784.avif 784w, img/r2/eat4-1200.avif 1200w" sizes="(min-width:600px) 560px, 100vw">
             <img src="img/r2/eat4-784.jpg" alt="과일과 비스킷" width="784" height="588" loading="lazy" decoding="async">
@@ -154,7 +183,7 @@
     </div>
   </section>
 
-  <section class="gift">
+  <section class="gift" data-section="gift_packaging">
     <div class="gift-head">
       <h2>선물용 포장박스</h2>
       <strong>58,000원</strong>
@@ -166,20 +195,88 @@
     </picture>
   </section>
 
+  <section class="store" data-section="store_information">
+    <p class="store-label">BRIX TREE<span>/</span>성북동</p>
+    <h2>성북동에서 만나는 브릭스트리</h2>
+    <p class="store-desc">매일 좋은 과일을 고르고 소개하는 과일가게예요.</p>
+    <div class="store-gallery" id="storeGallery" data-section="store_gallery">
+      <button type="button" class="photo photo-main" data-photo="store_exterior" aria-label="브릭스트리 간판과 입구 사진 크게 보기">
+        <picture>
+          <source type="image/avif" srcset="img/r3/store-exterior-360.avif 360w, img/r3/store-exterior-540.avif 540w" sizes="(min-width:600px) 290px, 50vw">
+          <img src="img/r3/store-exterior-540.jpg" alt="브릭스트리 간판과 입구" width="540" height="720" loading="lazy" decoding="async">
+        </picture>
+      </button>
+      <button type="button" class="photo" data-photo="fruit_display" aria-label="과일 진열대 사진 크게 보기">
+        <picture>
+          <source type="image/avif" srcset="img/r3/store-fruit-360.avif 360w, img/r3/store-fruit-540.avif 540w" sizes="(min-width:600px) 280px, 45vw">
+          <img src="img/r3/store-fruit-540.jpg" alt="과일 진열대" width="540" height="540" loading="lazy" decoding="async">
+        </picture>
+      </button>
+      <button type="button" class="photo needs-ok" data-photo="store_interior" aria-label="매장 입구와 내부 사진 크게 보기">
+        <picture>
+          <source type="image/avif" srcset="img/r3/store-interior-360.avif 360w, img/r3/store-interior-540.avif 540w" sizes="(min-width:600px) 280px, 45vw">
+          <img src="img/r3/store-interior-540.jpg" alt="매장 입구와 내부" width="540" height="675" loading="lazy" decoding="async">
+        </picture>
+      </button>
+    </div>
+    <p class="store-info">서울 성북구 성북로 117 1층<span class="gap"></span>·<span class="gap"></span>매장 앞 무료 주차<br>24시간 픽업<span class="gap"></span>·<span class="gap"></span>직원 상주 10~19시<span class="gap"></span>·<span class="gap"></span>그 외 무인 운영</p>
+  </section>
+
+  <section class="reviews" id="store-reviews" data-section="naver_reviews">
+    <h2 tabindex="-1">브릭스트리 방문 후기</h2>
+    <p class="reviews-sub">네이버 매장 방문자 리뷰 100+</p>
+    <div class="keywords" id="keywords">
+      <h3>매장 방문자가 고른 키워드</h3>
+      <dl>
+        <div><dt>과일이 맛있어요</dt><dd>99회</dd></div>
+        <div><dt>신선해요</dt><dd>89회</dd></div>
+        <div><dt>친절해요</dt><dd>88회</dd></div>
+      </dl>
+      <p>네이버 플레이스<span class="gap"></span>·<span class="gap"></span>89명 참여<span class="gap"></span>·<span class="gap"></span>2026.12.18 기준</p>
+    </div>
+    <div class="carousel needs-ok" id="carousel" tabindex="0" role="group" aria-label="방문자 후기 3개" data-section="review_carousel">
+      <figure class="review" data-review="review_01_trust">
+        <figcaption><span class="stars" role="img" aria-label="별점 5점 만점에 5점">★★★★★</span><b>과일 선물세트</b></figcaption>
+        <blockquote>(섭취 기간까지 고려해주셔서 진짜 감동..!)<br>꼼꼼하고 세심하게 신경써주셔서<br>정말 믿음이갔습니다..</blockquote>
+        <p><span>네이버 방문자 리뷰 발췌</span><em>01 / 03</em></p>
+      </figure>
+      <figure class="review" data-review="review_02_packaging">
+        <figcaption><span class="stars" role="img" aria-label="별점 5점 만점에 5점">★★★★★</span><b>선물 포장</b></figcaption>
+        <blockquote>과일도 예쁜 것만 있고,<br>포장도 고급지게 해주세요.</blockquote>
+        <p><span>네이버 방문자 리뷰 발췌</span><em>02 / 03</em></p>
+      </figure>
+      <figure class="review" data-review="review_03_revisit">
+        <figcaption><span class="stars" role="img" aria-label="별점 5점 만점에 5점">★★★★★</span><b>매장 재방문</b></figcaption>
+        <blockquote>저번에 수박이 너무너무 맛있어서<br>또왔어요 이번엔 샤인머스켓<br>항상 신선해보이고 친절하세요</blockquote>
+        <p><span>네이버 방문자 리뷰 발췌</span><em>03 / 03</em></p>
+      </figure>
+    </div>
+    <a class="naver-btn" id="naverStore" href="https://naver.me/xcAa85dc" target="_blank" rel="noopener" data-track-id="naver_store" data-external="naver">네이버에서 매장 사진과 리뷰 보기<span class="gap"></span>↗</a>
+    <div class="ig-card" data-section="instagram">
+      <h3>성북동 매장의 오늘</h3>
+      <p>오늘 들어온 과일과 매장 풍경을 구경해 보세요.</p>
+      <a href="https://www.instagram.com/brixtree/" target="_blank" rel="noopener" data-track-id="instagram_pdp" data-external="instagram" data-placement="pdp_store_section"><img src="img/r3/instagram.svg" alt="" width="20" height="20">Instagram<span class="gap"></span>@brixtree<span class="gap"></span>↗</a>
+    </div>
+  </section>
+
   <section class="ways">
-    <h2>받는 방법</h2>
-    <dl class="way-list">
-      <div><dt>매장 픽업</dt><dd>서울 성북구 성북로 117<span class="gap"></span>·<span class="gap"></span>24시간</dd></div>
-      <div><dt>무료 배달</dt><dd>성북·종로·동대문·중구<span class="gap"></span>·<span class="gap"></span>오전 10시~오후 7시</dd></div>
-      <div><dt>그 외 서울</dt><dd>전화 상담 후 배달비는 받으실 때 따로 내요.</dd></div>
-      <div><dt>예약 마감</dt><dd>받는 날 전날 밤 9시까지 주문해 주세요.</dd></div>
-    </dl>
-    <h2 class="refund-title">취소와 환불</h2>
-    <dl class="refund">
-      <div><dt>받는 날 3일 전까지</dt><dd>전액 환불</dd></div>
-      <div><dt>2일 전과 1일 전</dt><dd>50% 환불</dd></div>
-      <div><dt>받는 날 당일</dt><dd>환불 불가</dd></div>
-    </dl>
+    <div data-section="pickup_delivery">
+      <h2>받는 방법</h2>
+      <dl class="way-list">
+        <div><dt>매장 픽업</dt><dd>서울 성북구 성북로 117<span class="gap"></span>·<span class="gap"></span>24시간</dd></div>
+        <div><dt>무료 배달</dt><dd>성북·종로·동대문·중구<span class="gap"></span>·<span class="gap"></span>오전 10시~오후 7시</dd></div>
+        <div><dt>그 외 서울</dt><dd>전화 상담 후 배달비는 받으실 때 따로 내요.</dd></div>
+        <div><dt>예약 마감</dt><dd>받는 날 전날 밤 9시까지 주문해 주세요.</dd></div>
+      </dl>
+    </div>
+    <div data-section="refund_policy">
+      <h2 class="refund-title">취소와 환불</h2>
+      <dl class="refund">
+        <div><dt>받는 날 3일 전까지</dt><dd>전액 환불</dd></div>
+        <div><dt>2일 전과 1일 전</dt><dd>50% 환불</dd></div>
+        <div><dt>받는 날 당일</dt><dd>환불 불가</dd></div>
+      </dl>
+    </div>
   </section>
 </main>
 
@@ -204,7 +301,7 @@
         <legend>받는 방법</legend>
         <div class="options">
           <label class="option"><input type="radio" name="method" value="pickup"><span><strong>매장 픽업</strong><small>성북로 117 · 24시간</small></span></label>
-          <label class="option"><input type="radio" name="method" value="delivery"><span><strong id="deliveryName">무료 배달</strong><small id="deliveryArea">성북·종로·동대문·중구</small></span></label>
+          <label class="option"><input type="radio" name="method" value="delivery"><span><strong>무료 배달</strong><small>성북·종로·동대문·중구</small></span></label>
         </div>
         <p class="error" id="methodError" hidden></p>
       </fieldset>
@@ -212,12 +309,7 @@
       <section class="block" data-need="time">
         <div class="block-head"><h3 id="timeLabel">받는 시간</h3><span id="timeRange"></span></div>
         <p class="help" id="timeHint">받는 방법을 선택하면 시간을 고를 수 있어요.</p>
-        <div class="picks times" id="timeChips" role="group" aria-labelledby="timeLabel" aria-describedby="timeError" hidden>
-          <button type="button" class="pick" data-time="17:00" aria-pressed="false">오후 5시</button>
-          <button type="button" class="pick" data-time="18:00" aria-pressed="false">오후 6시</button>
-          <button type="button" class="pick" data-time="19:00" aria-pressed="false">오후 7시</button>
-          <button type="button" class="pick" id="timeBtn" aria-pressed="false">다른 시간</button>
-        </div>
+        <button type="button" class="time-field" id="timeField" aria-haspopup="dialog" aria-describedby="timeError" hidden><span id="timeValue"></span><i id="timeAct" aria-hidden="true"></i></button>
         <p class="error" id="timeError" hidden></p>
       </section>
 
@@ -227,9 +319,9 @@
         <p class="help" id="zoneHint">성북·종로·동대문·중구는 무료 배달이에요. 그 외 서울 지역은 전화로 먼저 문의해 주세요.</p>
         <p class="help" id="zoneFree" hidden>무료 배달 지역이에요.</p>
         <div class="zone" id="zoneCall" hidden>
-          <strong>그 외 서울 지역</strong>
-          <p>전화 상담 후 배달해요. 배달비는 받으실 때 따로 내요.</p>
-          <a class="btn btn-secondary" href="tel:01074788829">010-7478-8829 전화 상담</a>
+          <strong>그 외 서울 지역은 전화로 먼저 문의해 주세요</strong>
+          <p>상담 후 배달해요. 배달비는 받으실 때 따로 내요.</p>
+          <a class="btn btn-secondary" href="tel:01074788829">010-7478-8829 전화 문의</a>
           <button type="button" class="btn btn-plain" data-pickup>매장 픽업으로 변경</button>
         </div>
         <div class="zone zone-out" id="zoneOut" hidden>
@@ -271,12 +363,11 @@
         <button type="button" class="link" id="edit">수정</button>
         <p class="summary-where" id="sumWhere"></p>
         <p class="summary-set"><span id="sumSet"></span><strong data-total></strong></p>
-        <p class="summary-fee" id="sumFee" hidden>배달비는 별도예요. 받으실 때 내 주세요.</p>
       </div>
 
       <div class="field" data-need="name">
         <label for="name">이름</label>
-        <input class="input" id="name" name="name" placeholder="주문하시는 분의 이름" maxlength="30" autocomplete="name">
+        <input class="input" id="name" name="name" placeholder="이름을 입력해 주세요" maxlength="30" autocomplete="name">
         <p class="error" id="nameError" hidden></p>
       </div>
       <div class="field" data-need="phone">
@@ -323,31 +414,37 @@
     <span>3 / 3</span>
   </div>
   <section class="done">
+    <p class="test-banner" id="testBanner" role="alert" hidden>시험 화면이에요. 주문은 접수되지 않았으니 입금하지 마세요.</p>
     <h2 tabindex="-1" id="doneTitle">주문을 접수했어요</h2>
     <p class="done-sub">입금이 확인되면 예약이 확정돼요.</p>
     <div class="pay-card">
-      <p class="pay-head"><span>보내실 금액</span><em>입금 대기</em></p>
+      <p class="pay-head">보내실 금액</p>
       <p class="pay-total" id="doneTotal"></p>
       <p class="pay-bank">하나은행 · 예금주 브릭스트리</p>
       <p class="account">286-910449-83507</p>
     </div>
     <p class="help">계좌번호를 복사한 뒤 은행 앱에서 이체해 주세요.</p>
     <dl class="done-rows" id="doneRows"></dl>
-    <a class="done-call" href="tel:01074788829">입금 관련 문의 010-7478-8829</a>
+    <a class="done-call" href="tel:01074788829">입금 관련 문의<span class="gap"></span>010-7478-8829</a>
+    <div class="ig-card ig-done">
+      <h3>브릭스트리 소식 받아보기</h3>
+      <p>제철 과일과 새 상품을 인스타그램에서 소개해요.</p>
+      <a href="https://www.instagram.com/brixtree/" target="_blank" rel="noopener" data-track-id="instagram_done" data-external="instagram" data-placement="order_received"><img src="img/r3/instagram.svg" alt="" width="20" height="20">인스타그램에서 @brixtree 팔로우하기<span class="gap"></span>↗</a>
+    </div>
   </section>
 </main>
 
 <!-- 하단 고정 버튼. 문구는 app.js 의 ctaState() 하나에서 정한다. -->
 <div class="dock" id="dock">
-  <button type="button" class="cta" data-cta><span class="cta-price"><small>일반박스 1세트</small><strong>53,000원</strong></span><span class="cta-action">예약 날짜 선택</span></button>
+  <button type="button" class="cta" data-cta data-track-id="sticky_cta"><span class="cta-price"><small>일반박스 1세트</small><strong>53,000원</strong></span><span class="cta-action">예약 가능 날짜 보기</span></button>
 </div>
 
-<footer class="shop-footer">
+<footer class="shop-footer" data-section="footer">
   <div class="inner">
     <p class="shop-name">브릭스트리 성북동</p>
     <p class="shop-links">
       <a class="call-intro" href="tel:01074788829">전화 문의<span class="gap"></span>010-7478-8829</a>
-      <a href="https://www.instagram.com/brixtree/" target="_blank" rel="noopener">인스타그램</a>
+      <a class="ig-link" href="https://www.instagram.com/brixtree/" target="_blank" rel="noopener" data-track-id="instagram_footer" data-external="instagram" data-placement="pdp_footer"><img src="img/r3/instagram.svg" alt="" width="20" height="20">인스타그램</a>
     </p>
     <p class="shop-legal">브릭스트리 대표 김준형<br>사업자등록번호 118-94-06508<br>통신판매업 2026-서울성북-0377<br>서울특별시 성북구 성북로 117</p>
   </div>
@@ -370,11 +467,15 @@
 </dialog>
 
 <dialog id="times" class="sheet" aria-labelledby="timeTitle">
-  <div class="sheet-head"><h2 id="timeTitle"></h2><button type="button" data-close>닫기</button></div>
-  <div class="wheel-box">
-    <div class="wheel" id="timeWheel" role="listbox" tabindex="0" aria-labelledby="timeTitle"></div>
-  </div>
-  <button type="button" class="sheet-ok" id="timeOk">선택</button>
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="sheet-head"><h2 id="timeTitle"></h2><button type="button" data-close aria-label="닫기">×</button></div>
+  <p class="sheet-sub"><b id="timeDate"></b><span id="timeNote"></span></p>
+  <div class="time-list" id="timeList" role="listbox" aria-labelledby="timeTitle"></div>
+</dialog>
+
+<dialog id="viewer" class="viewer" aria-label="매장 사진">
+  <div class="viewer-bar"><span id="viewerCount" aria-live="polite">1 / 3</span><button type="button" data-close aria-label="닫기">×</button></div>
+  <div class="viewer-slides" id="viewerSlides" tabindex="0"></div>
 </dialog>
 
 <dialog id="search" class="screen" aria-labelledby="searchTitle">
@@ -384,6 +485,7 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=11"></script>
+<script src="track.js?v=1"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

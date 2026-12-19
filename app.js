@@ -11,7 +11,7 @@ const CONFIG = {
   account: '286-910449-83507',
   postcodeScript: 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'
 };
-const DESIGN_VERSION = 'R2';
+const DESIGN_VERSION = 'R3';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -39,11 +39,6 @@ const deadlineText = (iso) => {
   const day = before.slice(0, 7) === iso.slice(0, 7) ? `${Number(before.slice(8))}일` : longDay(before);
   return `${longDay(iso)} 수령은 ${day} 밤 9시까지 주문해 주세요.`;
 };
-const timeText = (t) => {
-  const [h, m] = t.split(':').map(Number);
-  return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${m ? ` ${m}분` : ''}`;
-};
-
 /* ── 저장 (탭을 닫기 전까지 유지: 전화 상담이나 송금 앱을 다녀와도 남도록) ── */
 const DRAFT = 'bt-draft-r2';
 const DONE = 'bt-done';
@@ -61,7 +56,7 @@ const fresh = () => ({
   date: '', dateNotice: '', method: '', time: '', pack: 'normal', quantity: 1,
   postcode: '', address: '', sido: '', sigungu: '', addressDetail: '',
   name: '', phone: '', payer: '', samePayer: true, agree: false,
-  requestKey: '', requestId: ''
+  requestKey: '', requestId: '', conversionId: ''
 });
 let state = fresh();
 let sending = false;
@@ -69,6 +64,19 @@ const saveDraft = () => store.set(DRAFT, state);
 
 const delivery = () => state.method === 'delivery';
 const word = () => (delivery() ? '배달' : '픽업');
+/* 시간: 픽업은 0~23시 정각, 배달은 오전 10시~오후 7시를 1시간 구간으로. state.time 은 시작 시각('17:00'). */
+const hour = (h) => `${String(h).padStart(2, '0')}:00`;
+const slots = () => (delivery() ? [10, 11, 12, 13, 14, 15, 16, 17, 18] : [...Array(24).keys()]).map(hour);
+const hasTime = () => Boolean(state.method) && slots().includes(state.time);
+const timeEnd = () => (delivery() ? hour(Number(state.time.slice(0, 2)) + 1) : '');
+const pointLabel = (h) => (h === 0 ? '밤 12시' : h === 12 ? '낮 12시' : h < 12 ? `오전 ${h}시` : `오후 ${h - 12}시`);
+const slotLabel = (time, deliver) => {
+  const h = Number(time.slice(0, 2));
+  if (!deliver) return h === 0 ? '밤 12시 (00:00)' : pointLabel(h);
+  const end = h + 1;
+  const same = (h < 12 && end < 12) || h > 12;
+  return `${pointLabel(h)}~${same ? `${end % 12 || 12}시` : pointLabel(end)}`;
+};
 const total = () => CONFIG.prices[state.pack] * state.quantity;
 const payerName = () => (state.samePayer ? state.name : state.payer).trim();
 const zone = () => {
@@ -80,39 +88,26 @@ const packName = () => (state.pack === 'gift' ? '포장박스' : '일반박스')
 const packLabel = () => (state.pack === 'gift' ? '선물용 포장박스' : '일반박스'); // 화면에 보이는 이름
 const methodName = () => {
   if (!delivery()) return '매장 픽업';
-  return { free: '무료 배달', call: '배달 (배달비는 받으실 때)', out: '배달 불가', '': '무료 배달' }[zone()];
+  return { free: '무료 배달', call: '그 외 서울 (전화 문의)', out: '배달 불가', '': '무료 배달' }[zone()];
 };
-const whenText = () => `${longDay(state.date)} (${weekday(state.date)}) ${timeText(state.time)}`;
+const whenText = () => `${longDay(state.date)} (${weekday(state.date)}) ${slotLabel(state.time, delivery())}`;
 const whereText = () => (delivery()
-  ? `${zone() === 'call' ? '배달' : '무료 배달'} · ${[state.address, state.addressDetail.trim()].filter(Boolean).join(', ')}`
+  ? `무료 배달 · ${[state.address, state.addressDetail.trim()].filter(Boolean).join(', ')}`
   : '성북동 매장 픽업 · 성북로 117');
 
-/* ── 방문 기록: 이름·연락처·주소 없이 어디까지 갔는지만 남긴다. from=test 와 내 컴퓨터는 보내지 않는다. ── */
-const params = new URLSearchParams(location.search);
-const variant = params.has('b') ? 'B' : 'A';
-const clean = (value) => String(value || '').replace(/[^\w-]/g, '').slice(0, 40);
-function newVisit() {
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  return {
-    search: location.search,
-    id: newId(),
-    variant,
-    // 링크에 적힌 값을 그대로 남긴다 (이름만 보고 채널을 바꿔 적지 않는다).
-    from: local || params.getAll('from').includes('test') ? 'test' : clean(params.get('from')).slice(0, 20),
-    campaign: clean(params.get('utm_campaign') || params.get('campaign_id')),
-    ad: clean(params.get('ad_id') || params.get('utm_content')),
-    device: /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? '휴대폰' : 'PC',
-    sent: []
-  };
-}
+/* ── 방문 기록: 이름·연락처·주소 없이 어디까지 갔는지만 남긴다. 시험 방문(test)은 보내지 않는다. ──
+   '방문' 탭의 단계 기록은 여기서, 자세한 화면 기록은 track.js 에서 한다. */
+const variant = BT.context.variant;
+const LIVE_ORDER = !BT.test || Boolean(window.__stub); // 시험 방문의 주문은 서버로 보내지 않는다
+BT.init({ endpoint: CONFIG.endpoint, version: DESIGN_VERSION });
 const saved = store.get(VISIT);
-const visit = saved && saved.search === location.search ? saved : newVisit();
+const visit = saved && saved.id === BT.sessionId ? saved : { id: BT.sessionId, sent: [] };
 
 function once(key) {
   if (visit.sent.includes(key)) return false; // 한 번의 방문에서 같은 기록은 한 번만
   visit.sent.push(key);
   store.set(VISIT, visit);
-  return visit.from !== 'test';
+  return !BT.test || Boolean(window.__stub);
 }
 function post(body) {
   // 기록이 실패해도 주문에는 영향이 없어야 하므로 결과를 기다리지 않는다.
@@ -125,28 +120,12 @@ function post(body) {
 // '방문' 탭에 남는 기존 기록. 이름은 Code.gs 의 ACTIONS 와 같아야 한다.
 function record(action, detail = '') {
   if (!once(`${action}|${detail}`)) return;
-  const { id, variant: v, from, device } = visit;
-  post({ type: 'visit', visitId: id, variant: v, from, device, action, detail });
-}
-// '이벤트' 탭에 남는 자세한 기록. 모아서 한 번에 보낸다. 이름은 Code.gs 의 EVENTS 와 같아야 한다.
-const queue = [];
-let flushTimer = 0;
-function track(event, value = '') {
-  if (!once(`e:${event}|${value}`)) return;
-  queue.push({ event, value: String(value), at: new Date().toISOString() });
-  if (!flushTimer) flushTimer = setTimeout(flush, 4000);
-}
-function flush() {
-  clearTimeout(flushTimer);
-  flushTimer = 0;
-  while (queue.length) {
-    const { id, variant: v, from, device, campaign, ad } = visit;
-    post({ type: 'visit', action: 'events', visitId: id, variant: v, version: DESIGN_VERSION, from, campaign, ad, device, events: queue.splice(0, 20) });
-  }
+  const { from, device } = BT.context;
+  post({ type: 'visit', visitId: visit.id, variant, from, device, action, detail });
 }
 const recordOptions = () => record('고른 옵션', [
   state.method ? (delivery() && !zone() ? '배달' : methodName()) : '받는 방법 미선택',
-  `${state.date || '날짜 미선택'} ${state.time || '시간 미선택'}`, `${state.quantity}세트`, packName()
+  `${state.date || '날짜 미선택'} ${hasTime() ? state.time : '시간 미선택'}`, `${state.quantity}세트`, packName()
 ].join(', '));
 
 /* ── 다음에 할 일: 하단 버튼의 문구와 빈 칸 안내가 모두 여기서 나온다 ── */
@@ -154,11 +133,12 @@ const recordOptions = () => record('고른 옵션', [
 function missingOption() {
   if (!state.date || !canPick(state.date)) return ['date', '날짜 선택하기', '받는 날짜를 선택해 주세요.'];
   if (!state.method) return ['method', '받는 방법 선택하기', '받는 방법을 선택해 주세요.'];
-  if (!state.time) return ['time', '시간 선택하기', `${word()} 시간을 선택해 주세요.`];
+  if (!hasTime()) return ['time', '시간 선택하기', delivery() ? '배달 시간대를 선택해 주세요.' : '픽업 시간을 선택해 주세요.'];
   if (!delivery()) return null;
   const label = '배달 주소 입력하기';
   if (!state.address) return ['address', label, '배달 주소를 검색해 주세요.'];
   if (zone() === 'out') return ['address', label, '서울 밖은 배달하지 않아요. 매장 픽업을 선택해 주세요.'];
+  if (zone() === 'call') return ['address', label, '그 외 서울 지역은 전화로 먼저 문의해 주세요.'];
   if (!state.addressDetail.trim()) return ['detail', label, '상세주소를 적어 주세요.'];
   return null;
 }
@@ -180,7 +160,7 @@ function ctaState() {
     return done && done.copied ? { action: '복사했어요', icon: 'check', solo: true } : { action: '계좌번호 복사', icon: 'copy', solo: true };
   }
   if (view() === 'intro') {
-    return { label: `${packLabel()} ${state.quantity}세트`, price: total(), action: '예약 날짜 선택', icon: 'arrow' };
+    return { label: `${packLabel()} ${state.quantity}세트`, price: total(), action: '예약 가능 날짜 보기', icon: 'arrow' };
   }
   const missing = missingOption() || (step() === 'info' ? missingInfo() : null);
   let action = missing ? missing[1] : step() === 'info' ? '주문 접수하기' : '주문 정보 입력';
@@ -216,7 +196,7 @@ const setText = (selector, text) => { const el = $(selector); if (el.textContent
 let datesHtml = '';
 function renderDates() {
   const first = earliest();
-  const days = [0, 1, 2].map((n) => addDays(first, n));
+  const days = [0, 1, 2].map((n) => addDays(first, n)).filter((iso) => !isOver(iso));
   const button = (iso, top, bottom, on) => {
     const off = iso && !canPick(iso);
     return `<button type="button" class="pick${off ? ' closed' : ''}" data-date="${iso}" aria-pressed="${on}">${top}<small>${off ? '마감' : bottom}</small></button>`;
@@ -236,33 +216,25 @@ function renderDates() {
 }
 
 function renderTimes() {
-  setText('#timeLabel', state.method ? `${word()} 시간` : '받는 시간');
+  setText('#timeLabel', !state.method ? '받는 시간' : delivery() ? '배달 시간대' : '픽업 시간');
   setText('#timeRange', !state.method ? '' : delivery() ? '오전 10시~오후 7시' : '24시간 픽업 가능');
   $('#timeHint').hidden = Boolean(state.method);
-  $('#timeChips').hidden = !state.method;
-  let quick = false;
-  $$('#timeChips [data-time]').forEach((b) => {
-    const on = b.dataset.time === state.time;
-    quick = quick || on;
-    b.setAttribute('aria-pressed', on);
-  });
-  const other = Boolean(state.time) && !quick;
-  setText('#timeBtn', other ? timeText(state.time) : '다른 시간');
-  $('#timeBtn').setAttribute('aria-pressed', other);
+  const field = $('#timeField');
+  field.hidden = !state.method;
+  const chosen = hasTime();
+  field.classList.toggle('chosen', chosen);
+  setText('#timeValue', chosen ? slotLabel(state.time, delivery()) : delivery() ? '배달 시간대를 선택해 주세요' : '픽업 시간을 선택해 주세요');
+  setText('#timeAct', chosen ? '변경' : '⌄');
 }
 
 function renderAddress() {
   const z = zone();
-  $('#addressBlock').hidden = !delivery();
+  $('#addressBlock').hidden = !delivery() || !hasTime() && !state.address;
   setText('#searchBtn', state.address ? `${state.address} · 주소 변경` : '도로명 또는 건물명으로 검색');
   $('#zoneHint').hidden = z !== '';
   $('#zoneFree').hidden = z !== 'free';
   $('#zoneCall').hidden = z !== 'call';
   $('#zoneOut').hidden = z !== 'out';
-  // 무료 지역이 아닌 주소는 '무료 배달'이라고 하지 않는다.
-  const shown = delivery() ? z : '';
-  setText('#deliveryName', shown === 'call' || shown === 'out' ? '배달' : '무료 배달');
-  setText('#deliveryArea', shown === 'call' ? '배달비는 받으실 때' : '성북·종로·동대문·중구');
 }
 
 // 저장된 값을 입력 칸에 되돌린다.
@@ -280,7 +252,6 @@ function renderSummary() {
   setText('#sumWhen', whenText());
   setText('#sumWhere', whereText());
   setText('#sumSet', `${packLabel()} ${state.quantity}세트`);
-  $('#sumFee').hidden = !(delivery() && zone() === 'call');
   $('#payerField').hidden = state.samePayer;
   const missing = missingInfo();
   setText('#infoHelp', !missing ? '주문을 접수하면 입금할 계좌를 알려드려요.'
@@ -303,7 +274,7 @@ function render() {
 
 /* ── 빈 칸 안내 ── */
 const ERRORS = { date: '#dateError', method: '#methodError', time: '#timeError', address: '#addressError', detail: '#addressError', name: '#nameError', phone: '#phoneError', payer: '#payerError', agree: '#agreeError' };
-const FOCUS = { date: '#dates .pick:not(.closed)', method: 'input[name="method"]', time: '#timeChips .pick', address: '#searchBtn', detail: '#addressDetail', name: '#name', phone: '#phone', payer: '#payer', agree: '#agree' };
+const FOCUS = { date: '#dates .pick:not(.closed)', method: 'input[name="method"]', time: '#timeField', address: '#searchBtn', detail: '#addressDetail', name: '#name', phone: '#phone', payer: '#payer', agree: '#agree' };
 
 function clearError(key) {
   const box = $(`[data-need="${key}"]`);
@@ -318,6 +289,7 @@ const clearErrors = () => Object.keys(ERRORS).forEach(clearError);
 function showMissing([key, , message]) {
   clearErrors();
   record('막힘', message);
+  BT.ev('validation_error', { field: key, code: zone() === 'call' && key === 'address' ? 'other_seoul' : zone() === 'out' && key === 'address' ? 'outside_seoul' : key === 'phone' && state.phone ? 'format' : 'required' });
   const box = $(`[data-need="${key}"]`);
   box.classList.add('need');
   setText(ERRORS[key], message);
@@ -333,7 +305,7 @@ function showMissing([key, , message]) {
 function expireDate() {
   if (!state.date || canPick(state.date)) return false;
   state.dateNotice = `${longDay(state.date)} 예약은 마감됐어요. 날짜를 다시 골라 주세요.`;
-  track('slot_unavailable', state.date);
+  BT.ev('slot_unavailable', { date: state.date });
   state.date = ''; // 날짜만 비우고 나머지는 그대로 둔다
   saveDraft();
   return true;
@@ -374,11 +346,16 @@ function show(route) {
   setText('#stepTitle', nextStep === 'info' ? '주문 정보' : '예약 날짜와 옵션');
   setText('#stepCount', nextStep === 'info' ? '2 / 3' : '1 / 3');
   if (next === 'done') renderDone(done);
-  if (next === 'order') track(nextStep === 'info' ? 'order_info_view' : 'options_view');
+  BT.page(next === 'order' ? nextStep : next);
+  BT.seen.step = next === 'order' ? nextStep : next === 'done' ? 'payment' : 'pdp';
+  if (next === 'order') BT.ev(nextStep === 'info' ? 'checkout_view' : 'reservation_view');
+  if (next === 'done') BT.once('payment_guide', 'payment_guide_view', { conversion_id: done.conversionId || '' });
   clearErrors();
+  lastHash = location.hash;
   render();
 }
 
+let lastHash = location.hash;
 function go(route) {
   history.pushState({ inside: true }, '', route || location.pathname + location.search);
   show(route);
@@ -386,28 +363,75 @@ function go(route) {
 }
 
 function back() {
+  BT.ev('back_click', { step: BT.seen.step });
   if (history.state && history.state.inside) history.back();
   else go(step() === 'info' ? '#order' : '');
 }
 
+/* 팝업(시간·달력·사진·주소)은 뒤로가기로 닫는다. 열 때 기록을 한 칸 쌓고, 닫을 때 되돌린다. */
+function openDialog(dialog) {
+  if (dialog.open) return;
+  dialog.showModal();
+  history.pushState({ inside: true, dialog: dialog.id }, '', location.href);
+}
+function closeDialog(dialog) {
+  if (!dialog.open) return;
+  dialog.close();
+  if (history.state && history.state.dialog === dialog.id) history.back();
+}
+
 addEventListener('popstate', () => {
-  $$('dialog[open]').forEach((d) => d.close());
+  const open = $$('dialog[open]');
+  open.forEach((d) => d.close());
+  if (location.hash === lastHash) return; // 팝업만 닫은 경우: 화면과 스크롤을 그대로 둔다
   show(location.hash);
 });
 
 $$('[data-home]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); go(''); }));
 $('#back').addEventListener('click', back);
-$('#edit').addEventListener('click', back);
-$('#peek').addEventListener('click', () => $('#contents').scrollIntoView({ block: 'start' }));
+$('#edit').addEventListener('click', () => { BT.ev('checkout_edit_click', { button_id: 'checkout_edit' }); back(); });
+
+/* 상세페이지 안에서 이동. 지나가는 구간은 읽은 것으로 세지 않는다. */
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+function jump(target) {
+  BT.autoScroll();
+  target.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
+}
+$('#peek').addEventListener('click', () => {
+  BT.ev('actual_contents_click', { button_id: 'actual_contents', placement: 'pdp_hero' });
+  BT.seen.button = 'actual_contents';
+  jump($('#contents'));
+});
+let reviewEntry = '';
+$('#reviewAnchor').addEventListener('click', (e) => {
+  e.preventDefault();
+  BT.ev('review_anchor_click', { button_id: 'review_anchor', placement: 'pdp_hero' });
+  BT.seen.button = 'review_anchor';
+  reviewEntry = 'anchor';
+  jump($('#store-reviews'));
+  $('#store-reviews h2').focus({ preventScroll: true });
+});
 
 /* ── 하단 버튼 ── */
+const CTA_STATE = { date: 'select_date', method: 'select_fulfillment', time: 'select_time', address: 'enter_address', detail: 'enter_address' };
 $$('[data-cta]').forEach((button) => button.addEventListener('click', () => {
+  BT.seen.button = button.dataset.trackId;
   if (view() === 'done') return copyAccount();
-  if (view() === 'intro') { track('date_cta_tap'); return go('#order'); }
+  if (view() === 'intro') {
+    BT.seen.cta = true;
+    BT.ev('sticky_cta_click', { button_id: button.dataset.trackId, placement: 'pdp', ...BT.snapshot() });
+    return go('#order');
+  }
   if (checkDate()) return;
   const missing = missingOption() || (step() === 'info' ? missingInfo() : null);
-  if (missing) return showMissing(missing);
+  if (step() === 'options') BT.ev('option_cta_click', { button_id: 'option_cta', cta_state: missing ? CTA_STATE[missing[0]] : 'enter_customer_information' });
+  if (missing) {
+    showMissing(missing);
+    if (missing[0] === 'time') openTimes('sticky_cta');
+    return;
+  }
   if (step() === 'options') return go('#info');
+  BT.ev('order_submit_click', { button_id: 'order_submit' });
   submit();
 }));
 
@@ -417,42 +441,48 @@ function update() {
   render();
   saveDraft();
 }
-function chooseDate(iso) {
+function chooseDate(iso, via) {
   if (!canPick(iso)) {
     state.date = '';
     state.dateNotice = isClosed(iso) ? `${longDay(iso)}은 준비할 수 있는 수량이 마감됐어요.` : `${longDay(iso)} 예약은 마감됐어요. 날짜를 다시 골라 주세요.`;
-    track('slot_unavailable', iso);
+    BT.ev('slot_unavailable', { date: iso });
     clearError('date');
     return update();
   }
   state.date = iso;
   state.dateNotice = '';
   clearError('date');
-  track('date_selected', iso);
+  const ahead = Math.round((Date.parse(iso) - Date.parse(isoDay(kstNow()))) / 86400000);
+  BT.ev(via === 'calendar' ? 'calendar_date_select' : 'date_select', { days_ahead: ahead });
   update();
 }
 
 form.addEventListener('change', (e) => {
   const { name, value, checked } = e.target;
   if (name === 'method') {
+    if (state.method && state.method !== value) BT.ev('fulfillment_change', { from: state.method, to: value });
     if (state.method !== value) state.time = ''; // 방법이 바뀌면 시간을 다시 고른다
     state.method = value;
     ['method', 'time', 'address', 'detail'].forEach(clearError);
-    track('method_selected', value);
+    BT.ev(value === 'delivery' ? 'delivery_select' : 'pickup_select', { fulfillment_type: value });
   } else if (name === 'pack') {
     state.pack = value;
-    track('packaging_selected', value);
+    BT.ev('package_select', { package: value });
   } else if (name === 'samePayer') {
     state.samePayer = checked;
     clearError('payer');
+    BT.ev('depositor_same_toggle', { same: checked });
   } else if (name === 'agree') {
     state.agree = checked;
     clearError('agree');
-    if (checked) track('consent_checked');
+    if (checked) BT.ev('privacy_agree');
   } else if (name === 'addressDetail') {
-    if (state.address && state.addressDetail.trim() && zone() !== 'out') track('address_completed', zone());
+    if (state.address && state.addressDetail.trim() && zone() === 'free') BT.once('address_complete', 'address_complete');
     return;
-  } else {
+  } else { // 이름·연락처: 값은 남기지 않고 다 적었는지만 남긴다
+    if (name === 'name' && value.trim()) BT.once('name_done', 'customer_name_complete');
+    if (name === 'phone' && /^01[016789]\d{7,8}$/.test(value.replace(/\D/g, ''))) BT.once('phone_done', 'phone_complete');
+    if (name === 'payer' && value.trim()) BT.once('payer_done', 'depositor_complete');
     return;
   }
   update();
@@ -471,7 +501,8 @@ form.addEventListener('input', (e) => {
   state[t.name] = t.value;
   clearError(t.name === 'addressDetail' ? 'detail' : t.name);
   if (t.name !== 'addressDetail') { // 값은 남기지 않고, 입력을 시작했다는 것만 남긴다
-    track('form_started');
+    if (t.name === 'name') BT.once('name_start', 'customer_name_start');
+    if (t.name === 'phone') BT.once('phone_start', 'phone_start');
     record('정보 입력');
     recordOptions();
   }
@@ -485,7 +516,7 @@ form.addEventListener('keydown', (e) => {
 
 function setQuantity(n) {
   state.quantity = Math.max(1, Math.min(999, n));
-  track('quantity_changed', state.quantity);
+  BT.ev('quantity_change', { quantity: state.quantity });
   update();
 }
 $('#minus').addEventListener('click', () => setQuantity(state.quantity - 1));
@@ -494,7 +525,7 @@ $('#plus').addEventListener('click', () => setQuantity(state.quantity + 1));
 $('#dates').addEventListener('click', (e) => {
   const b = e.target.closest('.pick');
   if (!b) return;
-  if (b.dataset.date) chooseDate(b.dataset.date);
+  if (b.dataset.date) chooseDate(b.dataset.date, 'quick');
   else openCalendar();
 });
 
@@ -503,6 +534,7 @@ $('#privacyBtn').addEventListener('click', () => {
   $('#privacyText').hidden = !open;
   $('#privacyBtn').setAttribute('aria-expanded', open);
   setText('#privacyBtn', open ? '접기' : '보기');
+  if (open) BT.ev('privacy_detail_open', { button_id: 'privacy_detail' });
 });
 
 $$('[data-pickup]').forEach((b) => b.addEventListener('click', () => {
@@ -513,11 +545,12 @@ $$('[data-pickup]').forEach((b) => b.addEventListener('click', () => {
 /* ── 전체 화면 팝업 ── */
 $$('dialog').forEach((dialog) => {
   dialog.addEventListener('click', (e) => {
-    if (e.target.closest('[data-close]')) return dialog.close();
+    if (e.target.closest('[data-close]')) return closeDialog(dialog);
     const r = dialog.getBoundingClientRect();
     const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    if (e.target === dialog && outside) dialog.close();
+    if (e.target === dialog && outside) closeDialog(dialog);
   });
+  dialog.addEventListener('cancel', (e) => { e.preventDefault(); closeDialog(dialog); }); // Esc
 });
 
 let month = '';
@@ -525,9 +558,12 @@ function openCalendar() {
   month = (state.date || earliest()).slice(0, 7);
   $('#calError').hidden = true;
   renderCalendar();
-  track('calendar_opened');
-  $('#calendar').showModal();
+  calendarPicked = false;
+  BT.ev('calendar_open', { button_id: 'calendar' });
+  openDialog($('#calendar'));
 }
+let calendarPicked = false;
+$('#calendar').addEventListener('close', () => { if (!calendarPicked) BT.ev('calendar_close'); });
 function renderCalendar() {
   const [y, m] = month.split('-').map(Number);
   const start = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
@@ -556,64 +592,69 @@ $('#days').addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const iso = b.dataset.date;
   if (!canPick(iso)) { // 마감한 날, 또는 달력을 연 채 밤 9시가 지난 경우
-    track('slot_unavailable', iso);
+    BT.ev('slot_unavailable', { date: iso });
     renderCalendar();
     setText('#calError', isClosed(iso) ? `${longDay(iso)}은 준비할 수 있는 수량이 마감됐어요.` : `${longDay(iso)} 예약은 마감됐어요.`);
     $('#calError').hidden = false;
     return;
   }
-  $('#calendar').close();
-  chooseDate(iso);
+  calendarPicked = true;
+  closeDialog($('#calendar'));
+  chooseDate(iso, 'calendar');
 });
 
-/* 시간 휠: 30분 단위. 돌려서 가운데 띠에 맞추고 '선택'을 누른다. 닫기를 누르면 바뀌지 않는다. */
-const wheel = $('#timeWheel');
-const ROW = 44; // style.css 의 .wheel 한 줄 높이와 같아야 한다
-const halfHour = (n) => `${String(Math.floor(n / 2)).padStart(2, '0')}:${n % 2 ? '30' : '00'}`;
-const clampRow = (i) => Math.max(0, Math.min(wheel.children.length - 1, i));
-const wheelRow = () => clampRow(Math.round(wheel.scrollTop / ROW));
-function markWheel(i) {
-  [...wheel.children].forEach((el, n) => el.setAttribute('aria-selected', n === i));
-  wheel.setAttribute('aria-activedescendant', wheel.children[i].id);
-}
-function moveWheel(i, behavior) {
-  markWheel(clampRow(i));
-  wheel.scrollTo({ top: clampRow(i) * ROW, behavior });
-}
-function openTimes() {
-  // 0:00 부터 센 30분 칸. 배달은 10:00~19:00, 픽업은 하루 종일.
-  const [first, last] = delivery() ? [20, 38] : [0, 47];
-  const times = Array.from({ length: last - first + 1 }, (_, i) => halfHour(first + i));
-  setText('#timeTitle', `${word()} 시간 고르기`);
-  wheel.innerHTML = times.map((t, i) => `<div role="option" id="time-${i}" data-time="${t}">${timeText(t)}</div>`).join('');
-  $('#times').showModal();
-  moveWheel(times.indexOf(state.time || '18:00'), 'instant'); // 시작 위치일 뿐, '선택'을 눌러야 정해진다
-  wheel.focus({ preventScroll: true });
+/* 시간 선택: 아래에서 올라오는 목록. 누르면 바로 정해지고 닫힌다. 고르지 않고 닫으면 그대로다. */
+const times = $('#times');
+const timeList = $('#timeList');
+let sheetOpenedAt = 0;
+let sheetPicked = false;
+let sheetScrolled = false;
+function openTimes(trigger) {
+  if (!state.method) return showMissing(['method', '', '받는 방법을 선택해 주세요.']);
+  setText('#timeTitle', delivery() ? '언제 배달받으실까요?' : '몇 시에 픽업하실까요?');
+  setText('#timeDate', state.date ? `${longDay(state.date)} (${weekday(state.date)})` : '');
+  setText('#timeNote', delivery() ? '선택한 1시간 안에 배달해요' : '성북동 매장 · 24시간 픽업');
+  timeList.innerHTML = slots().map((t) => `<button type="button" role="option" data-time="${t}" aria-selected="${t === state.time}">${slotLabel(t, delivery())}</button>`).join('');
+  sheetPicked = false;
+  sheetScrolled = false;
+  sheetOpenedAt = performance.now();
+  openDialog(times);
+  const current = timeList.querySelector('[aria-selected="true"]');
+  timeList.scrollTop = current ? current.offsetTop - 112 : 0; // 고른 시간 두 칸 위부터
+  (current || timeList.firstElementChild).focus({ preventScroll: true });
+  BT.ev('time_sheet_open', { button_id: 'time_field', open_trigger: trigger, fulfillment_type: state.method, available_slot_count: slots().length });
 }
 function setTime(time) {
+  const changed = state.time && state.time !== time;
   state.time = time;
   clearError('time');
-  track('time_selected', time);
+  BT.seen.time = true;
+  const info = { time_slot: delivery() ? `${time}-${timeEnd()}` : time, fulfillment_type: state.method, available_slot_count: slots().length, selection_duration_ms: Math.round(performance.now() - sheetOpenedAt) };
+  BT.ev('time_select', info);
+  if (changed) BT.ev('time_change', info);
   update();
 }
-function chooseTime() {
-  const { time } = wheel.children[wheelRow()].dataset; // 창을 닫으면 돌린 위치가 0 이 되므로 먼저 읽는다
-  $('#times').close();
-  setTime(time);
-}
-$$('#timeChips [data-time]').forEach((b) => b.addEventListener('click', () => setTime(b.dataset.time)));
-$('#timeBtn').addEventListener('click', openTimes);
-wheel.addEventListener('scroll', () => markWheel(wheelRow()), { passive: true });
-wheel.addEventListener('click', (e) => {
-  const i = [...wheel.children].indexOf(e.target.closest('[role="option"]'));
-  if (i >= 0) moveWheel(i, 'smooth');
+$('#timeField').addEventListener('click', () => openTimes('field'));
+timeList.addEventListener('click', (e) => {
+  const row = e.target.closest('[data-time]');
+  if (!row) return;
+  sheetPicked = true;
+  closeDialog(times);
+  setTime(row.dataset.time);
 });
-wheel.addEventListener('keydown', (e) => {
-  const move = { ArrowUp: -1, ArrowDown: 1, PageUp: -4, PageDown: 4, Home: -48, End: 48 }[e.key];
-  if (move) { e.preventDefault(); moveWheel(wheelRow() + move, 'instant'); }
-  else if (e.key === 'Enter') { e.preventDefault(); chooseTime(); }
+timeList.addEventListener('keydown', (e) => {
+  const move = { ArrowUp: -1, ArrowDown: 1, PageUp: -5, PageDown: 5, Home: -24, End: 24 }[e.key];
+  if (!move) return;
+  e.preventDefault();
+  const rows = [...timeList.children];
+  rows[Math.max(0, Math.min(rows.length - 1, rows.indexOf(document.activeElement) + move))].focus();
 });
-$('#timeOk').addEventListener('click', chooseTime);
+timeList.addEventListener('scroll', () => {
+  if (sheetScrolled || !times.open || performance.now() - sheetOpenedAt < 300) return;
+  sheetScrolled = true;
+  BT.ev('time_sheet_scroll', { fulfillment_type: state.method });
+}, { passive: true });
+times.addEventListener('close', () => { if (!sheetPicked) BT.ev('time_sheet_dismiss', { fulfillment_type: state.method }); });
 
 /* ── 주소 검색 (카카오 우편번호 서비스) ── */
 let postcodeReady;
@@ -634,23 +675,27 @@ function setAddress(data) {
   state.sigungu = data.sigungu;
   clearError('address');
   update();
+  const area = { free: 'free', call: 'other_seoul', out: 'outside_seoul' }[zone()] || 'unknown';
+  BT.ev('address_search_complete');
+  BT.ev(area === 'free' ? 'delivery_area_valid' : 'delivery_area_invalid', { area });
   if (zone() === 'out') record('막힘', '서울 밖 주소');
-  else {
-    if (state.addressDetail.trim()) track('address_completed', zone());
+  else if (zone() === 'free') {
+    if (state.addressDetail.trim()) BT.once('address_complete', 'address_complete');
     $('#addressDetail').focus({ preventScroll: true });
   }
 }
 async function openSearch() {
   const box = $('#postcodeBox');
   box.textContent = '불러오는 중이에요.';
-  $('#search').showModal();
+  BT.ev('address_search_open', { button_id: 'address_search' });
+  openDialog($('#search'));
   try {
     await loadPostcode();
     box.textContent = '';
     new window.kakao.Postcode({
       width: '100%',
       height: '100%',
-      oncomplete: (data) => { $('#search').close(); setAddress(data); }
+      oncomplete: (data) => { closeDialog($('#search')); setAddress(data); }
     }).embed(box);
   } catch {
     box.textContent = '주소 검색을 열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 계속 안 되면 010-7478-8829로 전화해 주세요.';
@@ -672,7 +717,7 @@ function clearFailure() {
 function payload() {
   const order = {
     pack: state.pack, quantity: state.quantity, method: state.method,
-    date: state.date, time: state.time,
+    date: state.date, time: state.time, ...(delivery() ? { timeEnd: timeEnd() } : {}),
     name: state.name.trim(), phone: state.phone, payer: payerName(),
     agree: state.agree, website: form.elements.hp_field.value
   };
@@ -695,15 +740,26 @@ async function submit() {
   if (key !== state.requestKey) {
     state.requestKey = key;
     state.requestId = `${newId()}-${variant}`; // 시트의 '요청 ID' 끝에 -A 또는 -B
+    state.conversionId = newId(); // 주문과 화면 기록을 잇는 무작위 번호
     saveDraft();
   }
   order.requestId = state.requestId;
+  // 아래 값은 주문 내용이 아니라 기록용이라 위의 '같은 주문' 비교에 넣지 않는다.
+  Object.assign(order, {
+    conversionId: state.conversionId, version: DESIGN_VERSION,
+    ctx: { ...BT.context, sessionId: BT.sessionId, pageViewId: BT.pageViewId }
+  });
 
   sending = true;
   renderCta();
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 30000);
   try {
+    if (!LIVE_ORDER) { // 시험 방문: 서버로 보내지 않는다
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      finish({ ok: true, total: total(), test: true }, order);
+      return;
+    }
     // text/plain 이어야 Apps Script 가 사전 요청 없이 받는다.
     const res = await fetch(CONFIG.endpoint, {
       method: 'POST',
@@ -714,7 +770,7 @@ async function submit() {
     const out = await res.json();
     if (!out.ok) {
       record('막힘', out.message || '주문 거절');
-      track('order_failed', 'rejected');
+      BT.ev('order_submit_error', { code: 'rejected' });
       // 날짜가 거절되면 날짜만 비우고 다시 고르게 한다.
       if (/받는 날짜/.test(out.message || '') && canPick(order.date)) {
         refused.add(order.date);
@@ -728,7 +784,7 @@ async function submit() {
     finish(out, order);
   } catch {
     record('막힘', '주문 전송 실패');
-    track('order_failed', 'network');
+    BT.ev('order_submit_error', { code: 'network' });
     showFailure('적어 주신 내용은 그대로 있어요. 주문 접수하기를 다시 눌러 주세요. 계속 안 되면 010-7478-8829로 전화해 주세요.');
   } finally {
     clearTimeout(timer);
@@ -739,12 +795,11 @@ async function submit() {
 
 function finish(out, order) {
   record('주문 완료');
-  track('order_submitted', `${order.method}/${order.pack}/${order.quantity}`);
-  flush();
+  BT.seen.ordered = true; // 접수 성공 기록(order_submit_success)은 서버가 남긴다
   store.set(DONE, {
     orderNo: out.orderNo, total: out.total, quantity: order.quantity, pack: packLabel(),
-    delivery: order.method === 'delivery', when: whenText(), method: methodName(),
-    address: order.address || '', addressDetail: order.addressDetail || '', payer: order.payer
+    delivery: order.method === 'delivery', when: whenText(), test: !LIVE_ORDER || Boolean(out.test),
+    address: order.address || '', addressDetail: order.addressDetail || '', conversionId: order.conversionId
   });
   store.remove(DRAFT);
   state = fresh();
@@ -757,14 +812,13 @@ function finish(out, order) {
 
 function renderDone(done) {
   setText('#doneTotal', won(done.total));
-  const list = [['수령 일시', done.when]];
-  list.push(done.delivery
-    ? ['수령 방법', `${done.method}\n${[done.address, done.addressDetail].filter(Boolean).join(', ')}`]
-    : ['수령 방법', '성북동 매장 픽업 · 성북로 117']);
-  list.push(['주문 구성', `${done.pack} ${done.quantity}세트`]);
-  if (done.payer) list.push(['입금자', done.payer]);
-  if (done.orderNo) list.push(['주문번호', done.orderNo]);
+  const list = [
+    ['수령 일시', done.when],
+    ['수령 방법', done.delivery ? `무료 배달 · ${[done.address, done.addressDetail].filter(Boolean).join(', ')}` : '매장 픽업 · 성북로 117'],
+    ['주문 구성', `${done.pack} ${done.quantity}세트`]
+  ];
   $('#doneRows').innerHTML = list.map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
+  $('#testBanner').hidden = !done.test;
 }
 
 /* ── 계좌 복사 ── */
@@ -789,23 +843,37 @@ function copyFallback(text) {
   return ok;
 }
 async function copyAccount() {
+  const done = store.get(DONE);
+  const id = { conversion_id: (done && done.conversionId) || '' };
+  BT.ev('account_copy_click', { button_id: 'account_copy', ...id });
   let ok = false;
   try { await navigator.clipboard.writeText(CONFIG.account); ok = true; }
   catch { ok = copyFallback(CONFIG.account); }
-  if (!ok) return toast('계좌번호를 길게 눌러 복사해 주세요');
+  if (!ok) return toast('계좌번호를 길게 눌러 복사해 주세요.');
   record('계좌 복사');
-  track('account_copied');
-  const done = store.get(DONE);
+  BT.ev('account_copy_success', id);
   if (done) { done.copied = true; store.set(DONE, done); renderCta(); }
-  toast('계좌번호를 복사했어요');
+  toast('계좌번호를 복사했어요.');
 }
 
+/* 전화와 외부 링크 */
 document.addEventListener('click', (e) => {
   const call = e.target.closest('a[href^="tel:"]');
-  if (!call) return;
-  const where = call.classList.contains('call-intro') ? '첫 화면 문의'
-    : view() === 'done' ? '주문 문의' : '배달 상담';
-  record('전화', where);
+  if (call) {
+    const where = call.classList.contains('call-intro') ? '첫 화면 문의'
+      : view() === 'done' ? '주문 문의' : '배달 상담';
+    BT.ev('phone_click', { button_id: 'phone', placement: view() === 'intro' ? 'pdp' : view() === 'done' ? 'order_received' : 'delivery_area' });
+    return record('전화', where);
+  }
+  const link = e.target.closest('a[data-external]');
+  if (!link) return;
+  const destination = link.dataset.external;
+  const placement = link.dataset.placement || (destination === 'naver' ? 'pdp_reviews' : 'pdp_store_section');
+  BT.seen.button = link.dataset.trackId;
+  BT.seen[destination] = true;
+  BT.ev(destination === 'naver' ? 'naver_store_click' : 'instagram_click', { button_id: link.dataset.trackId, external_destination: destination, placement });
+  BT.external(destination, placement);
+  BT.flush(true);
 });
 
 /* ── 사진 넘기기 ── */
@@ -816,53 +884,138 @@ slides.addEventListener('scroll', () => {
   if (!slides.clientWidth) return;
   const i = Math.round(slides.scrollLeft / slides.clientWidth);
   if (i === slideNow) return;
+  BT.ev('gallery_swipe', { previous_index: slideNow + 1, next_index: i + 1 });
   slideNow = i;
   setText('#count', `${i + 1} / ${slides.children.length}`);
+  $('#staged').hidden = i !== 0; // '연출 예시'는 첫 사진에만
   thumbs.forEach((b, n) => b.setAttribute('aria-current', n === i));
-  track('gallery_swipe', i + 1);
 }, { passive: true });
 thumbs.forEach((b) => b.addEventListener('click', () => slides.scrollTo({ left: b.dataset.slide * slides.clientWidth })));
 // 사진에 손을 대면 다음 사진을 미리 불러온다 (넘길 때 빈 화면이 보이지 않게).
 slides.addEventListener('pointerdown', () => slides.querySelectorAll('img[loading="lazy"]').forEach((i) => { i.loading = 'eager'; }), { once: true, passive: true });
 
-/* ── 첫 화면 측정 ── */
-function watch(target, threshold, action) {
-  const seen = new IntersectionObserver((entries) => {
-    if (!entries.some((e) => e.isIntersecting)) return;
-    seen.disconnect();
-    action();
-  }, { threshold });
-  seen.observe(target);
-}
-const hero = $('#hero');
-const heroLoaded = () => {
-  track('hero_load_time', Math.round(performance.now()));
-  watch(hero, 0.5, () => track('hero_visible'));
-};
-if (hero.complete && hero.naturalWidth) heroLoaded();
-else hero.addEventListener('load', heroLoaded, { once: true });
-watch($('#contents'), 0.2, () => track('composition_view'));
+/* ── 매장 사진 크게 보기 ── */
+const PHOTOS = { store_exterior: 'store-exterior', fruit_display: 'store-fruit', store_interior: 'store-interior' };
+const viewer = $('#viewer');
+const viewerSlides = $('#viewerSlides');
+let photoList = [];
+let photoNow = 0;
+let zoomStarted = 0;
+const visiblePhotos = () => $$('#storeGallery .photo').filter((b) => b.offsetParent);
+$('#storeGallery').addEventListener('click', (e) => {
+  const button = e.target.closest('.photo');
+  if (!button) return;
+  const id = button.dataset.photo;
+  photoList = visiblePhotos().map((b) => ({ id: b.dataset.photo, alt: b.querySelector('img').alt }));
+  photoNow = photoList.findIndex((p) => p.id === id);
+  BT.ev('store_photo_click', { button_id: id, photo_id: id, photo_index: photoNow + 1 });
+  viewerSlides.innerHTML = photoList.map((p) => `<figure><picture><source type="image/avif" srcset="img/r3/${PHOTOS[p.id]}-full.avif"><img src="img/r3/${PHOTOS[p.id]}-full.jpg" alt="${p.alt}" decoding="async"></picture></figure>`).join('');
+  setText('#viewerCount', `${photoNow + 1} / ${photoList.length}`);
+  zoomStarted = performance.now();
+  openDialog(viewer);
+  viewerSlides.scrollTo({ left: photoNow * viewerSlides.clientWidth, behavior: 'instant' });
+  BT.ev('store_photo_zoom_open', { photo_id: id, photo_index: photoNow + 1 });
+});
+viewerSlides.addEventListener('scroll', () => {
+  if (!viewer.open || !viewerSlides.clientWidth) return;
+  const i = Math.round(viewerSlides.scrollLeft / viewerSlides.clientWidth);
+  if (i === photoNow || !photoList[i]) return;
+  BT.ev('store_photo_swipe', { photo_id: photoList[i].id, previous_index: photoNow + 1, next_index: i + 1 });
+  photoNow = i;
+  setText('#viewerCount', `${i + 1} / ${photoList.length}`);
+}, { passive: true });
+viewerSlides.addEventListener('keydown', (e) => {
+  const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (!move) return;
+  e.preventDefault();
+  viewerSlides.scrollTo({ left: (photoNow + move) * viewerSlides.clientWidth });
+});
+viewer.addEventListener('close', () => {
+  const photo = photoList[photoNow];
+  if (photo) BT.ev('store_photo_zoom_close', { photo_id: photo.id, zoom_duration_ms: Math.round(performance.now() - zoomStarted) });
+});
 
-addEventListener('scroll', () => {
-  if (view() !== 'intro') return;
-  const seen = (scrollY + innerHeight) / document.documentElement.scrollHeight * 100;
-  [25, 50, 75, 90].forEach((mark) => { if (seen >= mark) track('scroll_depth', mark); });
+/* ── 후기 넘기기 ── */
+const carousel = $('#carousel');
+const cards = $$('#carousel .review');
+let cardNow = 0;
+carousel.addEventListener('scroll', () => {
+  const step = cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 1;
+  const atEnd = carousel.scrollLeft + carousel.clientWidth >= carousel.scrollWidth - 2;
+  const i = atEnd ? cards.length - 1 : Math.round(carousel.scrollLeft / step);
+  if (i === cardNow || !cards[i]) return;
+  if (!BT.programmatic) BT.ev('review_carousel_swipe', { review_id: cards[i].dataset.review, previous_index: cardNow + 1, next_index: i + 1 });
+  cardNow = i;
 }, { passive: true });
 
-// 화면을 실제로 보고 있던 시간(초). 벗어날 때마다 지금까지의 합을 남긴다.
-let activeMs = 0;
-let visibleSince = document.hidden ? 0 : performance.now();
+/* ── 화면에 보인 것 기록 ── */
+const hero = $('#hero');
+const heroDone = () => {
+  BT.once('hero_loaded', 'hero_image_loaded', { loading_duration_ms: Math.round(performance.now()) });
+  BT.watch(hero, { min: 0, clip: slides, view: () => BT.ev('hero_image_visible') });
+};
+if (hero.complete && hero.naturalWidth) heroDone();
+else {
+  hero.addEventListener('load', () => (hero.decode ? hero.decode().catch(() => {}).then(heroDone) : heroDone()), { once: true });
+  hero.addEventListener('error', () => BT.ev('hero_image_error'), { once: true });
+}
+$$('.slide').forEach((slide) => BT.watch(slide, {
+  ratio: 0.6, clip: slides,
+  view: () => { const n = Number(slide.dataset.image); BT.images.add(n); BT.ev('gallery_image_view', { image_index: n }); }
+}));
+
+$$('[data-section]').forEach((el) => {
+  const name = el.dataset.section;
+  BT.watch(el, {
+    section: name,
+    view: () => {
+      BT.ev('section_view', { section: name });
+      if (name === 'actual_contents') BT.seen.contents = true;
+      if (name === 'store_information') { BT.seen.store = true; BT.ev('store_section_view'); }
+      if (name === 'store_gallery') BT.ev('store_gallery_view');
+      if (name === 'naver_reviews') {
+        BT.seen.reviews = true;
+        BT.ev('review_section_view', { entry_method: reviewEntry || (restoredScroll ? 'restore' : 'organic_scroll') });
+      }
+    },
+    engage: (ms) => BT.ev('section_engagement', { section: name, view_duration_ms: ms }),
+    exit: name === 'naver_reviews' ? (ms) => BT.once('review_exit', 'review_section_exit', { view_duration_ms: ms, viewed_review_count: BT.reviews.size }) : null
+  });
+});
+BT.watch($('#keywords'), { view: () => BT.ev('review_keywords_view') });
+BT.watch($('#reviewAnchor'), { min: 500, view: () => BT.ev('review_anchor_view') });
+$$('#storeGallery .photo').forEach((b, i) => BT.watch(b, {
+  ratio: 0.6,
+  view: () => BT.ev('store_photo_view', { photo_id: b.dataset.photo, photo_index: i + 1 }),
+  engage: (ms) => BT.ev('section_engagement', { section: 'store_photo', photo_id: b.dataset.photo, view_duration_ms: ms })
+}));
+cards.forEach((card, i) => {
+  const info = { review_id: card.dataset.review, review_index: i + 1 };
+  BT.watch(card, {
+    ratio: 0.6, clip: carousel,
+    view: () => { BT.reviews.add(info.review_id); BT.ev('review_card_view', { ...info, viewed_review_count: BT.reviews.size }); },
+    engage: (ms) => BT.ev('review_card_engagement', { ...info, view_duration_ms: ms })
+  });
+});
+$$('[data-track-id]').forEach((el) => {
+  const id = el.dataset.trackId;
+  BT.watch(el, {
+    min: 500,
+    view: () => BT.ev(id === 'sticky_cta' && view() === 'intro' ? 'sticky_cta_view' : 'button_view', { button_id: id, placement: el.dataset.placement || view() })
+  });
+});
+
+addEventListener('scroll', () => {
+  if (view() !== 'intro' || BT.programmatic) return;
+  const depth = Math.min(100, Math.round((scrollY + innerHeight) / document.documentElement.scrollHeight * 100));
+  BT.seen.scroll = Math.max(BT.seen.scroll, depth);
+  [25, 50, 75, 90, 100].forEach((mark) => { if (depth >= mark) BT.once(`scroll_${mark}`, `scroll_${mark}`, BT.byButton ? { by_button: true } : {}); });
+}, { passive: true });
+
 function leave() {
-  if (visibleSince) {
-    activeMs += performance.now() - visibleSince;
-    visibleSince = 0;
-    if (activeMs >= 1000) track('active_time', Math.round(activeMs / 1000));
-  }
   if (view() === 'order') recordOptions(); // 주문을 끝내지 않고 나갈 때 고른 옵션
-  flush();
 }
 function comeBack() {
-  visibleSince = visibleSince || performance.now();
   if (!checkDate()) render();
 }
 document.addEventListener('visibilitychange', () => (document.hidden ? leave() : comeBack()));
@@ -876,6 +1029,9 @@ desktop.addEventListener('change', render);
 setInterval(() => { if (!document.hidden && !sending && !checkDate()) { renderDates(); renderCta(); } }, 15000);
 
 state = { ...fresh(), ...store.get(DRAFT) };
+if (state.time && !hasTime()) state.time = ''; // 이전 디자인에서 고른 30분 단위 시간은 다시 고른다
+let restoredScroll = scrollY > 200;
+addEventListener('load', () => { restoredScroll = scrollY > 200; setTimeout(() => { restoredScroll = false; }, 1500); });
 record('첫 화면');
-track('landing_view');
 show(location.hash);
+BT.ev('pdp_view', { entry: location.hash ? location.hash.slice(1) : 'pdp' });
