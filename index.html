@@ -502,17 +502,75 @@
   if (window.BT_VARIANT === 'B') {
     var intro = document.getElementById('intro');
     intro.textContent = '';
-    intro.appendChild(document.getElementById('pdpB').content);
-    /* 넘기거나 내렸을 때 빈칸이 보이지 않게, 첫 화면이 뜬 뒤 넘기는 사진부터 미리 받고 이어서 아래 사진을 받는다. */
-    window.addEventListener('load', function () {
-      var fetchNow = function (selector) {
-        [].forEach.call(intro.querySelectorAll(selector), function (img) {
-          if (img.getClientRects().length) img.loading = 'eager';
-        });
-      };
-      fetchNow('.r4-gallery img');
-      setTimeout(function () { fetchNow('img'); }, 1500);
+    var page = document.getElementById('pdpB').content;
+    /* 한꺼번에 받으면 모두 늦어지므로 차례로 받는다: 첫 사진 → 과일·멜론 → 넘기는 사진 → 글꼴과 나머지.
+       글꼴이 오기 전까지 글자는 휴대폰 글꼴로 보인다. 손님이 먼저 화면을 만지면 사진은 바로 받고, 8초가 지나면 남은 것도 받는다. */
+    var font = document.querySelector('link[href*="pretendard"]');
+    if (font) font.media = 'print';
+    var held = [];
+    [].forEach.call(page.querySelectorAll('img, source'), function (el) {
+      ['srcset', 'src'].forEach(function (name) {
+        var value = el.getAttribute(name);
+        if (!value || /hero-tree-(480|780|1200)|logo|awning/.test(value)) return;
+        held.push([el, name, value]);
+        el.removeAttribute(name);
+      });
     });
+    intro.appendChild(page);
+    var fetchNow = function (selector) {
+      [].forEach.call(intro.querySelectorAll(selector), function (img) {
+        if (img.getClientRects().length) img.loading = 'eager';
+      });
+    };
+    var put = function (inside) {
+      held = held.filter(function (item) {
+        if (inside && !item[0].closest(inside)) return true;
+        item[0].setAttribute(item[1], item[2]);
+        return false;
+      });
+      if (inside) fetchNow(inside + ' img');
+    };
+    var arrived = function (selector, limit) {
+      return new Promise(function (done) {
+        var images = intro.querySelectorAll(selector);
+        var left = images.length;
+        var one = function () { if (--left === 0) done(); };
+        [].forEach.call(images, function (img) {
+          if (img.naturalWidth) { one(); return; }
+          img.addEventListener('load', one, { once: true });
+          img.addEventListener('error', one, { once: true });
+        });
+        setTimeout(done, limit);
+      });
+    };
+    var rest = function () {
+      if (font) font.media = 'all';
+      put();
+      setTimeout(function () { fetchNow('img'); }, 1000);
+    };
+    var started = false;
+    var inOrder = function () {
+      if (started) return;
+      started = true;
+      var fruit = arrived('.r4-fruit img', 2500);
+      put('.r4-fruit');
+      fruit.then(function () {
+        var slides = arrived('.r4-gallery .slide:not([data-image="1"]) img', 3000);
+        put('.r4-gallery');
+        return slides;
+      }).then(rest);
+    };
+    var touched = function () {
+      put('.r4-fruit');
+      put();
+    };
+    var first = intro.querySelector('#hero');
+    first.addEventListener('load', inOrder);
+    first.addEventListener('error', inOrder);
+    ['pointerdown', 'touchstart', 'wheel', 'keydown', 'scroll'].forEach(function (type) {
+      window.addEventListener(type, touched, { once: true, passive: true });
+    });
+    setTimeout(rest, 8000);
   }
 </script>
 
