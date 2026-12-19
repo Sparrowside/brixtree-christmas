@@ -67,18 +67,17 @@ html.v-b .r4-gallery .count{display:block;background:#1c232b;letter-spacing:-.01
 .r4-melon>p{margin-top:8px;padding:0 20px}
 
 /* 한 세트 구성과 영수증 */
-.r4-box{padding:16px 20px 24px;background:#1b6bb5;color:#faf5e9}
+.r4-box{padding:16px 20px 32px;background:#1b6bb5;color:#faf5e9}
 .r4-box h2{font-size:32px;line-height:40px;font-weight:900;letter-spacing:-.01em}
 .r4-box h2+p{margin-top:8px;font-size:20px;line-height:28px;font-weight:700}
 .r4-box-photo{display:block;margin-top:24px}
 .r4-box-photo img{width:100%;height:auto;aspect-ratio:350/448;object-fit:cover;border-radius:8px}
-.r4-receipt{position:relative;overflow:hidden;margin-top:24px;padding:21px 18px 21px 14px;background:#faf5e9;color:#262820}
+.r4-receipt{position:relative;overflow:hidden;margin-top:24px;padding:21px 18px 15px 14px;background:#faf5e9;color:#262820}
 .r4-receipt::before,.r4-receipt::after{content:"";position:absolute;left:2px;right:-4px;height:10px;
   background:radial-gradient(circle 5px at 5px 5px,#245ca2 96%,transparent) 0 0/16px 10px round no-repeat}
 .r4-receipt::before{top:-5px}
 .r4-receipt::after{bottom:-5px}
-.r4-sticker{display:block;width:80px;margin:0 auto}
-.r4-sticker img{width:80px;height:80px;object-fit:cover}
+.r4-receipt-logo{display:block;width:84px;height:40px;margin:0 auto;object-fit:contain}
 .r4-receipt dl{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid #245ca2}
 .r4-receipt dl>div{display:flex;justify-content:space-between;gap:12px}
 .r4-receipt dt{min-width:0;font-weight:600}
