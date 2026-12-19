@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="pdp-b.css?v=1">
 <script>
 /* 후기 인용과 손님이 올린 사진은 작성자 허락을 확인한 뒤 REUSE_OK 를 true 로 바꾸면 손님용 주소에도 보인다.
    미리보기 주소와 내 컴퓨터에서는 검토할 수 있게 항상 보인다. */
@@ -62,7 +63,7 @@
         <p>연출 예시예요. 와인과 식기는 포함되지 않아요.</p>
       </div>
       <script>
-        /* A/B 테스트: 주소에 b 가 있으면 B안. 다른 것은 모두 같고 첫 사진만 바뀐다. 한쪽 사진만 내려받는다.
+        /* A/B 테스트: 주소에 b 가 있으면 B안. B안은 상세페이지 화면이 따로 있다(아래 pdpB). 주문 단계는 같다.
            experiment=hero_r3 가 붙은 새 링크만 반반으로 나눈다. 기존 광고 링크의 동작은 그대로다. */
         (function () {
           var q = new URLSearchParams(location.search);
@@ -79,8 +80,9 @@
           }
           window.BT_VARIANT = b ? 'B' : 'A';
           window.BT_EXPERIMENT = experiment;
-          var name = 'img/r2/hero-' + (b ? 'b' : 'a');
-          var alt = b ? '샐러드, 멜론과 하몽, 감자칩, 과일을 차린 크리스마스 식탁' : '크리스마스 트리 앞에서 크리스마스 테이블을 차려 놓고 건배하는 모습';
+          if (b) { document.documentElement.classList.add('v-b'); return; } // B안 사진은 pdpB 에 있다
+          var name = 'img/r2/hero-a';
+          var alt = '크리스마스 트리 앞에서 크리스마스 테이블을 차려 놓고 건배하는 모습';
           var set = [392, 784, 1200, 1560].map(function (w) { return name + '-' + w + '.avif ' + w + 'w'; }).join(', ');
           document.getElementById('heroSlide').innerHTML =
             '<picture><source type="image/avif" srcset="' + set + '" sizes="(min-width:1024px) 696px, (min-width:600px) 600px, 100vw">' +
@@ -278,6 +280,231 @@
     </div>
   </section>
 </main>
+
+<!-- B안 상세페이지 (Figma R4 C · Full PDP). B안일 때만 위 A안 화면 대신 넣는다. 사진은 넣기 전에는 내려받지 않는다.
+     화면 기록 이름(data-section, data-track-id)과 id 는 A안과 같다. -->
+<template id="pdpB">
+  <div class="r4-head">
+    <a class="r4-logo" href="#" data-home aria-label="브릭스트리 처음 화면"><img src="img/r2/logo-264.png" alt="BRIX TREE FRUIT MARKET" width="84" height="40"></a>
+    <img class="r4-awning" src="img/r4/awning.svg" alt="" width="391" height="65">
+  </div>
+  <div class="gallery r4-gallery" aria-roledescription="carousel" aria-label="상품 사진" data-section="hero">
+    <div class="stage">
+      <div class="slides" id="slides" tabindex="0">
+          <figure class="slide" data-image="1"><picture><source type="image/avif" srcset="img/r4/hero-tree-480.avif 480w, img/r4/hero-tree-780.avif 780w, img/r4/hero-tree-1200.avif 1200w" sizes="(min-width:600px) 600px, 100vw"><img id="hero" loading="eager" fetchpriority="high" src="img/r4/hero-tree-780.jpg" srcset="img/r4/hero-tree-780.jpg 780w, img/r4/hero-tree-1200.jpg 1200w" sizes="(min-width:600px) 600px, 100vw" alt="크리스마스 트리 앞에 놓은 크리스마스 테이블 상자" width="390" height="288"></picture></figure>
+          <figure class="slide" data-image="2"><picture><source type="image/avif" srcset="img/r4/hero-set-480.avif 480w, img/r4/hero-set-780.avif 780w, img/r4/hero-set-1200.avif 1200w" sizes="(min-width:600px) 600px, 100vw"><img loading="lazy" decoding="async" src="img/r4/hero-set-780.jpg" srcset="img/r4/hero-set-780.jpg 780w, img/r4/hero-set-1200.jpg 1200w" sizes="(min-width:600px) 600px, 100vw" alt="한 세트 실제 구성: 멜론, 과일, 샐러드, 하몽, 감자칩, 비스킷" width="390" height="288"></picture></figure>
+          <figure class="slide" data-image="3"><picture><source type="image/avif" srcset="img/r4/hero-open-480.avif 480w, img/r4/hero-open-780.avif 780w, img/r4/hero-open-1200.avif 1200w" sizes="(min-width:600px) 600px, 100vw"><img loading="lazy" decoding="async" src="img/r4/hero-open-780.jpg" srcset="img/r4/hero-open-780.jpg 780w, img/r4/hero-open-1200.jpg 1200w" sizes="(min-width:600px) 600px, 100vw" alt="포장을 연 음식과 과일" width="390" height="288"></picture></figure>
+          <figure class="slide" data-image="4"><picture><source type="image/avif" srcset="img/r4/hero-party-480.avif 480w, img/r4/hero-party-780.avif 780w, img/r4/hero-party-1200.avif 1200w" sizes="(min-width:600px) 600px, 100vw"><img loading="lazy" decoding="async" src="img/r4/hero-party-780.jpg" srcset="img/r4/hero-party-780.jpg 780w, img/r4/hero-party-1200.jpg 1200w" sizes="(min-width:600px) 600px, 100vw" alt="음식을 차려 놓은 홈파티 연출 예시" width="390" height="288"></picture></figure>
+          <figure class="slide" data-image="5"><picture><source type="image/avif" srcset="img/r4/hero-gift-480.avif 480w, img/r4/hero-gift-780.avif 780w, img/r4/hero-gift-1200.avif 1200w" sizes="(min-width:600px) 600px, 100vw"><img loading="lazy" decoding="async" src="img/r4/hero-gift-780.jpg" srcset="img/r4/hero-gift-780.jpg 780w, img/r4/hero-gift-1200.jpg 1200w" sizes="(min-width:600px) 600px, 100vw" alt="손잡이가 있는 투명 선물용 포장박스를 든 모습" width="390" height="288"></picture></figure>
+      </div>
+      <span class="count" id="count" aria-live="polite">1 / 5</span>
+    </div>
+    <div class="thumbs r4-thumbs">
+        <button type="button" data-slide="0" aria-label="트리 앞 상자 사진 보기" aria-current="true"><img src="img/r4/hero-tree-160.jpg" alt="" width="160" height="118" loading="lazy"></button>
+        <button type="button" data-slide="1" aria-label="실제 구성 사진 보기" aria-current="false"><img src="img/r4/hero-set-160.jpg" alt="" width="160" height="118" loading="lazy"></button>
+        <button type="button" data-slide="2" aria-label="개봉한 음식 사진 보기" aria-current="false"><img src="img/r4/hero-open-160.jpg" alt="" width="160" height="118" loading="lazy"></button>
+        <button type="button" data-slide="3" aria-label="홈파티 연출 사진 보기" aria-current="false"><img src="img/r4/hero-party-160.jpg" alt="" width="160" height="118" loading="lazy"></button>
+        <button type="button" data-slide="4" aria-label="선물용 포장 사진 보기" aria-current="false"><img src="img/r4/hero-gift-160.jpg" alt="" width="160" height="118" loading="lazy"></button>
+    </div>
+  </div>
+
+  <div class="r4-offer" data-section="product_summary">
+    <div>
+      <h1>Christmas Table</h1>
+      <p class="r4-sub">과일가게가 차린 크리스마스 식탁</p>
+      <p class="r4-desc">멜론 반 통과 하몽 100g, 칠레산 체리,<br>국산 설향딸기와 샤인머스캣을 담았어요.</p>
+    </div>
+    <hr class="r4-rule">
+    <div class="r4-price">
+      <p><strong>53,000원</strong><span>4인 기준 1인 13,250원</span></p>
+      <p class="r4-price-sub">일반박스 기준<span class="gap"></span>·<span class="gap"></span>선물용 포장박스 58,000원</p>
+    </div>
+    <div class="r4-cards">
+      <dl class="r4-conditions">
+        <div><dt>무료 배달</dt><dd>성북·종로·동대문·중구<span class="gap"></span>·<span class="gap"></span>10~19시</dd></div>
+        <div><dt>매장 픽업</dt><dd>성북동 브릭스트리<span class="gap"></span>·<span class="gap"></span>24시간</dd></div>
+        <div><dt>예약 마감</dt><dd>받는 날 전날 밤 9시까지</dd></div>
+      </dl>
+      <a class="r4-naver" id="reviewAnchor" href="#store-reviews" data-track-id="review_anchor"><i aria-hidden="true">N</i><span>네이버 매장 방문자 리뷰 100+</span><span>보기<span class="gap"></span>↓</span></a>
+      <button type="button" class="r4-peek" id="peek" data-track-id="actual_contents">
+        <img src="img/r4/inbox-160.jpg" alt="" width="44" height="44" loading="lazy">
+        <span>한 세트 실제 구성 보기</span><i aria-hidden="true">↓</i>
+      </button>
+    </div>
+  </div>
+
+  <section class="r4-fruit">
+    <div class="r4-fruit-head">
+      <h2>The Fruit Selection</h2>
+      <p>한 팩에 담은 세 가지 과일</p>
+    </div>
+    <picture class="r4-fruit-art"><source type="image/avif" srcset="img/r4/fruit-720.avif 720w, img/r4/fruit-1120.avif 1120w" sizes="(min-width:600px) 560px, calc(100vw - 40px)"><img src="img/r4/fruit-720.jpg" alt="체리, 샤인머스캣, 딸기 그림" width="350" height="116" loading="lazy" decoding="async"></picture>
+    <ul class="r4-fruit-names">
+      <li><span>칠레산</span><b>체리</b></li>
+      <li class="r4-bar" aria-hidden="true"></li>
+      <li><span>국산</span><b>샤인머스캣</b></li>
+      <li class="r4-bar" aria-hidden="true"></li>
+      <li><span>국산</span><b>설향딸기</b></li>
+    </ul>
+    <div class="r4-melon">
+      <div class="r4-melon-photo">
+        <picture><source type="image/avif" srcset="img/r4/melon-band-480.avif 480w, img/r4/melon-band-780.avif 780w, img/r4/melon-band-1200.avif 1200w" sizes="(min-width:600px) 600px, 100vw"><img src="img/r4/melon-band-780.jpg" alt="하몽을 올린 멜론 접시" width="390" height="228" loading="lazy" decoding="async"></picture>
+        <p class="r4-qty">반 통<span class="gap"></span>·<span class="gap"></span>2팩 (총 4줄)</p>
+      </div>
+      <h3>멜론 한 접시 더!</h3>
+      <p>한 팩은 짭조름한 하몽을 올려서,<br>다른 한 팩은 멜론 그대로 즐겨보세요.</p>
+    </div>
+  </section>
+
+  <section class="r4-box" id="contents" data-section="actual_contents">
+    <h2>Inside the Box</h2>
+    <p>한 세트에 이렇게 담아 드려요</p>
+    <picture class="r4-box-photo"><source type="image/avif" srcset="img/r4/inbox-400.avif 400w, img/r4/inbox-720.avif 720w, img/r4/inbox-1120.avif 1120w" sizes="(min-width:600px) 560px, calc(100vw - 40px)"><img src="img/r4/inbox-720.jpg" alt="포장해 드리는 그대로의 구성" width="350" height="448" loading="lazy" decoding="async"></picture>
+    <div class="r4-receipt">
+      <picture class="r4-sticker"><source type="image/avif" srcset="img/r4/sticker-240.avif"><img src="img/r4/sticker-240.png" alt="BRIX TREE CATERING" width="80" height="80" loading="lazy" decoding="async"></picture>
+      <dl>
+        <div><dt>멜론</dt><dd>반 통 · 2팩 (4줄)</dd></div>
+        <div><dt>체리 · 샤인머스캣 · 설향딸기</dt><dd>혼합 1팩</dd></div>
+        <div><dt>하몽</dt><dd>100g</dd></div>
+        <div><dt>스페인 수제 감자칩</dt><dd>1봉</dd></div>
+        <div><dt>루꼴라 샐러드</dt><dd>1팩</dd></div>
+        <div><dt>미주라 비스킷</dt><dd>3개</dd></div>
+        <div><dt>올리브유 · 발사믹 소스</dt><dd>포함</dd></div>
+      </dl>
+      <p class="r4-total"><span>TOTAL</span><strong>53,000원</strong></p>
+      <p class="r4-receipt-note">일반박스<span class="gap"></span>·<span class="gap"></span>4인 기준 1인 13,250원</p>
+    </div>
+  </section>
+
+  <section class="r4-table">
+    <h2>Let’s set the table!</h2>
+    <p class="r4-table-sub">메인만 준비하세요</p>
+    <p>샐러드부터 와인 안주, 디저트까지.</p>
+    <div class="r4-plates">
+      <figure data-section="arugula_salad">
+        <picture><source type="image/avif" srcset="img/r4/salad-360.avif 360w, img/r4/salad-540.avif 540w" sizes="(min-width:600px) 274px, calc(50vw - 26px)"><img src="img/r4/salad-540.jpg" alt="루꼴라 샐러드" width="168" height="196" loading="lazy" decoding="async"></picture>
+        <figcaption>루꼴라 샐러드</figcaption>
+      </figure>
+      <figure data-section="potato_chips">
+        <picture><source type="image/avif" srcset="img/r4/chips-360.avif 360w, img/r4/chips-540.avif 540w" sizes="(min-width:600px) 274px, calc(50vw - 26px)"><img src="img/r4/chips-540.jpg" alt="감자칩 위에 하몽을 올린 모습" width="170" height="196" loading="lazy" decoding="async"></picture>
+        <figcaption>하몽 올린 감자칩</figcaption>
+      </figure>
+      <figure class="r4-wide" data-section="melon_jamon">
+        <picture><source type="image/avif" srcset="img/r4/melon-plate-400.avif 400w, img/r4/melon-plate-720.avif 720w, img/r4/melon-plate-1120.avif 1120w" sizes="(min-width:600px) 560px, calc(100vw - 40px)"><img src="img/r4/melon-plate-720.jpg" alt="멜론과 하몽" width="350" height="205" loading="lazy" decoding="async"></picture>
+        <span class="r4-badge">멜론 한 접시 더!</span>
+        <figcaption>멜론 + 하몽</figcaption>
+      </figure>
+      <figure class="r4-wide" data-section="fruit_biscuit">
+        <picture><source type="image/avif" srcset="img/r4/dessert-400.avif 400w, img/r4/dessert-720.avif 720w, img/r4/dessert-1120.avif 1120w" sizes="(min-width:600px) 560px, calc(100vw - 40px)"><img src="img/r4/dessert-720.jpg" alt="과일과 비스킷" width="350" height="224" loading="lazy" decoding="async"></picture>
+        <figcaption>마무리는 과일과 미주라 비스킷</figcaption>
+      </figure>
+    </div>
+    <p class="r4-note">연출 예시예요. 와인과 식기는 포함되지 않아요.</p>
+  </section>
+
+  <section class="r4-gift" data-section="gift_packaging">
+    <h2>A little extra</h2>
+    <div class="r4-gift-head"><h3>선물용 포장박스</h3><strong>58,000원</strong></div>
+    <p>같은 구성을 손잡이가 있는 투명 박스에 담아 드려요.</p>
+    <picture><source type="image/avif" srcset="img/r4/giftbox-400.avif 400w, img/r4/giftbox-720.avif 720w, img/r4/giftbox-1120.avif 1120w" sizes="(min-width:600px) 560px, calc(100vw - 40px)"><img src="img/r4/giftbox-720.jpg" alt="선물용 포장박스 실제 사진" width="350" height="348" loading="lazy" decoding="async"></picture>
+  </section>
+
+  <section class="r4-store" data-section="store_information">
+    <div class="r4-head">
+      <div class="r4-logo"><img src="img/r2/logo-264.png" alt="BRIX TREE FRUIT MARKET" width="84" height="40" loading="lazy"></div>
+      <img class="r4-awning" src="img/r4/awning.svg" alt="" width="391" height="65" loading="lazy">
+    </div>
+    <div class="r4-store-body">
+      <h2>성북동 과일가게에서<br>여러분의 식탁까지</h2>
+      <p>매일 좋은 과일을 고르는 일부터 시작하는<br>성북동 과일가게, 브릭스트리입니다.</p>
+    <div class="store-gallery" id="storeGallery" data-section="store_gallery">
+      <button type="button" class="photo photo-main" data-photo="store_exterior" aria-label="브릭스트리 간판과 입구 사진 크게 보기">
+        <picture>
+          <source type="image/avif" srcset="img/r3/store-exterior-360.avif 360w, img/r3/store-exterior-540.avif 540w" sizes="(min-width:600px) 290px, 50vw">
+          <img src="img/r3/store-exterior-540.jpg" alt="브릭스트리 간판과 입구" width="540" height="720" loading="lazy" decoding="async">
+        </picture>
+      </button>
+      <button type="button" class="photo" data-photo="fruit_display" aria-label="과일 진열대 사진 크게 보기">
+        <picture>
+          <source type="image/avif" srcset="img/r3/store-fruit-360.avif 360w, img/r3/store-fruit-540.avif 540w" sizes="(min-width:600px) 280px, 45vw">
+          <img src="img/r3/store-fruit-540.jpg" alt="과일 진열대" width="540" height="540" loading="lazy" decoding="async">
+        </picture>
+      </button>
+      <button type="button" class="photo needs-ok" data-photo="store_interior" aria-label="매장 입구와 내부 사진 크게 보기">
+        <picture>
+          <source type="image/avif" srcset="img/r3/store-interior-360.avif 360w, img/r3/store-interior-540.avif 540w" sizes="(min-width:600px) 280px, 45vw">
+          <img src="img/r3/store-interior-540.jpg" alt="매장 입구와 내부" width="540" height="675" loading="lazy" decoding="async">
+        </picture>
+      </button>
+    </div>
+      <p class="r4-store-info"><span class="line">서울 성북구 성북로 117 1층<span class="gap"></span>·<span class="gap"></span>매장 앞 무료 주차</span><span class="line">24시간 픽업<span class="gap"></span>·<span class="gap"></span>직원 상주 10~19시<span class="gap"></span>·<span class="gap"></span>그 외 무인 운영</span></p>
+    </div>
+  </section>
+
+  <section class="reviews" id="store-reviews" data-section="naver_reviews">
+    <h2 tabindex="-1">브릭스트리 방문 후기</h2>
+    <p class="reviews-sub">네이버 매장 방문자 리뷰 100+</p>
+    <div class="keywords" id="keywords">
+      <h3>매장 방문자가 고른 키워드</h3>
+      <dl>
+        <div><dt>과일이 맛있어요</dt><dd>99회</dd></div>
+        <div><dt>신선해요</dt><dd>89회</dd></div>
+        <div><dt>친절해요</dt><dd>88회</dd></div>
+      </dl>
+      <p>네이버 플레이스<span class="gap"></span>·<span class="gap"></span>89명 참여<span class="gap"></span>·<span class="gap"></span>2026.12.18 기준</p>
+    </div>
+    <div class="carousel needs-ok" id="carousel" tabindex="0" role="group" aria-label="방문자 후기 3개" data-section="review_carousel">
+      <figure class="review" data-review="review_01_trust">
+        <figcaption><span class="stars" role="img" aria-label="별점 5점 만점에 5점">★★★★★</span><b>과일 선물세트</b></figcaption>
+        <blockquote>(섭취 기간까지 고려해주셔서 진짜 감동..!)<br>꼼꼼하고 세심하게 신경써주셔서<br>정말 믿음이갔습니다..</blockquote>
+        <p><span>네이버 방문자 리뷰 발췌</span><em>01 / 03</em></p>
+      </figure>
+      <figure class="review" data-review="review_02_packaging">
+        <figcaption><span class="stars" role="img" aria-label="별점 5점 만점에 5점">★★★★★</span><b>선물 포장</b></figcaption>
+        <blockquote>과일도 예쁜 것만 있고,<br>포장도 고급지게 해주세요.</blockquote>
+        <p><span>네이버 방문자 리뷰 발췌</span><em>02 / 03</em></p>
+      </figure>
+      <figure class="review" data-review="review_03_revisit">
+        <figcaption><span class="stars" role="img" aria-label="별점 5점 만점에 5점">★★★★★</span><b>매장 재방문</b></figcaption>
+        <blockquote>저번에 수박이 너무너무 맛있어서<br>또왔어요 이번엔 샤인머스켓<br>항상 신선해보이고 친절하세요</blockquote>
+        <p><span>네이버 방문자 리뷰 발췌</span><em>03 / 03</em></p>
+      </figure>
+    </div>
+    <a class="naver-btn" id="naverStore" href="https://naver.me/xcAa85dc" target="_blank" rel="noopener" data-track-id="naver_store" data-external="naver">네이버에서 매장 사진과 리뷰 보기<span class="gap"></span>↗</a>
+    <div class="ig-card" data-section="instagram">
+      <h3>성북동 매장의 오늘</h3>
+      <p>오늘 들어온 과일과 매장 풍경을 구경해 보세요.</p>
+      <a href="https://www.instagram.com/brixtree/" target="_blank" rel="noopener" data-track-id="instagram_pdp" data-external="instagram" data-placement="pdp_store_section"><img src="img/r3/instagram.svg" alt="" width="20" height="20">Instagram<span class="gap"></span>@brixtree<span class="gap"></span>↗</a>
+    </div>
+  </section>
+
+  <section class="ways">
+    <div data-section="pickup_delivery">
+      <h2>받는 방법</h2>
+      <dl class="way-list">
+        <div><dt>매장 픽업</dt><dd>서울 성북구 성북로 117<span class="gap"></span>·<span class="gap"></span>24시간</dd></div>
+        <div><dt>무료 배달</dt><dd>성북·종로·동대문·중구<span class="gap"></span>·<span class="gap"></span>오전 10시~오후 7시</dd></div>
+        <div><dt>그 외 서울</dt><dd>전화 상담 후 배달비는 받으실 때 따로 내요.</dd></div>
+        <div><dt>예약 마감</dt><dd>받는 날 전날 밤 9시까지 주문해 주세요.</dd></div>
+      </dl>
+    </div>
+    <div data-section="refund_policy">
+      <h2 class="refund-title">취소와 환불</h2>
+      <dl class="refund">
+        <div><dt>받는 날 3일 전까지</dt><dd>전액 환불</dd></div>
+        <div><dt>2일 전과 1일 전</dt><dd>50% 환불</dd></div>
+        <div><dt>받는 날 당일</dt><dd>환불 불가</dd></div>
+      </dl>
+    </div>
+  </section>
+</template>
+<script>
+  if (window.BT_VARIANT === 'B') {
+    var intro = document.getElementById('intro');
+    intro.textContent = '';
+    intro.appendChild(document.getElementById('pdpB').content);
+  }
+</script>
 
 <!-- 2. 날짜·옵션, 주문 정보 -->
 <main id="order" hidden>
